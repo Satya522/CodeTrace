@@ -5,9 +5,9 @@ export function ExecutionBadge({ mode }: { mode: ExecutionMode }) {
   const isLive = mode === "live";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider backdrop-blur-sm ${
+      className={`inline-flex items-center h-10 gap-2 rounded-full border px-4 text-[11px] font-bold uppercase tracking-wider shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl ${
         isLive
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+          ? "border-emerald-500/30 bg-[#00E676]/10 text-emerald-400"
           : "border-amber-400/20 bg-amber-500/10 text-amber-300"
       }`}
     >

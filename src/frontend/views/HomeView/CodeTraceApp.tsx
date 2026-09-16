@@ -118,6 +118,38 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
     }
   }, [searchParams]);
 
+  // Restore session from localStorage if no URL params override it
+  useEffect(() => {
+    if (typeof window !== "undefined" && !searchParams.get("code") && !searchParams.get("start") && !initialCode) {
+      const savedState = localStorage.getItem("codetrace_session");
+      if (savedState) {
+        try {
+          const parsed = JSON.parse(savedState);
+          if (parsed.isStarted) {
+            setIsStarted(true);
+            if (parsed.code) setCode(parsed.code);
+            if (parsed.currentLanguage) setCurrentLanguage(parsed.currentLanguage);
+            if (parsed.selectedExampleId) setSelectedExampleId(parsed.selectedExampleId);
+          }
+        } catch(e) {
+          console.error("Failed to parse saved session", e);
+        }
+      }
+    }
+  }, [searchParams, initialCode]);
+
+  // Save session state on every change
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("codetrace_session", JSON.stringify({
+        isStarted,
+        code,
+        currentLanguage,
+        selectedExampleId
+      }));
+    }
+  }, [isStarted, code, currentLanguage, selectedExampleId]);
+
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
@@ -379,17 +411,17 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
       )}
 
       {engine.steps.length > 0 && (
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 relative z-10">
-          <div className="flex-1 bg-black/40 glass-panel rounded-xl border border-white/10 p-4 text-[13px] text-white/80 font-medium relative group flex flex-col">
-            <div className="flex justify-between items-start gap-4">
-              <div>
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 relative z-10 w-full mb-4">
+          <div className="flex-1 bg-[#010409]/60 backdrop-blur-xl rounded-xl border border-white/10 px-4 min-h-[42px] shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] text-[12px] text-white/90 font-medium relative flex flex-col justify-center w-full">
+            <div className="flex justify-between items-center gap-4 py-1.5">
+              <div className="flex-1 truncate">
                 {engine.currentStep ? (engine.currentStep.explanation?.[uiLanguage] || engine.currentStep.explanation?.en || "Executing step...") : "Run your code to start stepping through it."}
               </div>
               {engine.currentStep && (
                 <button 
                   onClick={handleAiExplain}
                   disabled={isExplaining}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-accentBlue/20 text-accentBlue hover:bg-accentBlue/30 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors border border-accentBlue/30"
+                  className="flex items-center shrink-0 h-7 gap-1.5 px-3 bg-[#00E676]/10 text-[#00E676] hover:bg-[#00E676]/20 rounded-md text-[11px] font-bold whitespace-nowrap transition-all border border-[#00E676]/30 shadow-[0_0_10px_rgba(0,230,118,0.1)] hover:shadow-[0_0_15px_rgba(0,230,118,0.25)]"
                   title="Explain this step in detail"
                 >
                   {isExplaining ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}

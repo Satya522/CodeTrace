@@ -37,7 +37,7 @@ const IconButton = ({
     >
       <Icon size={16} className={isActive && label === "Stop Recording" ? "animate-pulse text-red-400" : (isActive ? "" : "text-white/40 group-hover:text-white/80 transition-colors")} />
     </button>
-    <div className="absolute bottom-full mb-2 px-2.5 py-1 bg-[#010409]/95 border border-white/10 shadow-xl text-white/90 text-[11px] font-sans font-medium whitespace-nowrap rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+    <div className="absolute bottom-full mb-2 px-2.5 py-1 bg-[#010409]/95 border border-[#00E676]/30 shadow-[0_4px_12px_rgba(0,230,118,0.2)] text-[#00E676] text-[11px] font-sans font-bold tracking-wide whitespace-nowrap rounded-md opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50 transform translate-y-1 group-hover:translate-y-0">
       {label}
     </div>
   </div>
@@ -113,7 +113,7 @@ export function EditorActionsBar({
         >
           <Github size={16} />
         </a>
-        <div className="absolute bottom-full mb-2 px-2.5 py-1 bg-[#010409]/95 border border-white/10 shadow-xl text-white/90 text-[11px] font-sans font-medium whitespace-nowrap rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+        <div className="absolute bottom-full mb-2 px-2.5 py-1 bg-[#010409]/95 border border-[#00E676]/30 shadow-[0_4px_12px_rgba(0,230,118,0.2)] text-[#00E676] text-[11px] font-sans font-bold tracking-wide whitespace-nowrap rounded-md opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50 transform translate-y-1 group-hover:translate-y-0">
           GitHub
         </div>
       </div>

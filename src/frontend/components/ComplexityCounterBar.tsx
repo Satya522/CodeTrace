@@ -6,7 +6,7 @@ export const ComplexityCounterBar = React.memo(({ counters }: { counters?: Compl
   if (!counters) return null;
 
   return (
-    <div className="flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-xs backdrop-blur shadow-sm">
+    <div className="flex items-center h-[42px] gap-3 rounded-xl border border-white/10 bg-[#010409]/60 px-4 text-[11px] backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)]">
       <div className="flex items-center gap-1.5 text-white/70">
         <Activity size={14} className="text-accentBlue" />
         <span className="font-mono font-medium text-white/90">{counters.comparisons}</span> comparisons

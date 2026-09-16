@@ -173,10 +173,6 @@ export const MemoryBoard = React.memo(({ step, prevStep, consoleOutput = "" }: M
         )}
       </div>
 
-      {/* Console Output */}
-      <div className="shrink-0 max-h-[120px] min-h-[60px]">
-        <ConsoleOutput output={consoleOutput} />
-      </div>
     </div>
   );
 });

@@ -40,9 +40,9 @@ export function SnippetPicker({ currentLanguage, onSelect }: SnippetPickerProps)
       <motion.button
         whileTap={{ scale: 0.98 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-semibold text-white/90 shadow-sm backdrop-blur-md transition-all duration-200 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
+        className="flex items-center h-10 gap-2 rounded-full border border-white/10 bg-[#010409]/60 px-4 text-[13px] font-semibold text-white/90 shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl transition-all duration-200 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
       >
-        <BookOpen size={14} className="text-emerald-400 opacity-90" />
+        <BookOpen size={14} className="text-[#00E676] opacity-90" />
         Examples
         <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2 }}>
           <ChevronDown size={14} className="opacity-50" />

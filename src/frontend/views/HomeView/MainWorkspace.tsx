@@ -10,6 +10,7 @@ import { DatabaseBoard } from "@/frontend/components/DatabaseBoard/index";
 import { ERDiagram } from "@/frontend/components/DatabaseBoard/ERDiagram";
 import { AlgorithmVisualizer } from "@/frontend/components/AlgorithmVisualizer";
 import { TestsPanel } from "@/frontend/components/TestsPanel";
+import { ConsoleOutput } from "@/frontend/components/ConsoleOutput";
 import type { ExecutionStep, QueryStep, NoSQLStep } from "@/frontend/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { fadeScaleVariant } from "@/frontend/lib/motion/variants";
@@ -29,7 +30,7 @@ const WorkspaceTab = ({ id, label, icon: Icon, activeTab, setActiveTab, extraCla
         <Icon size={15} className={isActive ? "text-[#00E676]" : "text-white/40 group-hover:text-white/80 transition-colors"} />
         <span className="hidden xl:inline">{label}</span>
       </button>
-      <div className="xl:hidden absolute bottom-full mb-2 px-2.5 py-1 bg-[#010409]/95 border border-white/10 shadow-xl text-white/90 text-[11px] font-sans font-medium whitespace-nowrap rounded-md opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50">
+      <div className="absolute bottom-full mb-2 px-2.5 py-1 bg-[#010409]/95 border border-[#00E676]/30 shadow-[0_4px_12px_rgba(0,230,118,0.2)] text-[#00E676] text-[11px] font-sans font-bold tracking-wide whitespace-nowrap rounded-md opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50 transform translate-y-1 group-hover:translate-y-0">
         {label}
       </div>
     </div>
@@ -124,6 +125,12 @@ export function MainWorkspace({
   // Check if database tab should be shown
   const hasDbSteps = engine.steps.some((s: any) => 'affectedTables' in s || 'collections' in s);
 
+  // Check if there is a data structure for AlgorithmVisualizer
+  const hasDataStructure = engine.currentStep?.heap?.some((obj: any) => 
+    obj.type === "list" || obj.type === "Array" || obj.type.includes("[]") || obj.type.includes("vector") || 
+    obj.structureKind === "graph" || obj.type === "Graph" || obj.structureKind === "matrix"
+  );
+
   return (
     <div 
       ref={containerRef}
@@ -202,14 +209,13 @@ export function MainWorkspace({
                 />
               ) : activeTab === "split" ? (
                 <div className="flex flex-col h-full">
-                  <div className="flex-1 min-h-0 border-b border-white/10">
+                  <div className={`${hasDataStructure ? 'flex-1' : 'flex-[2]'} min-h-0 border-b border-white/10 flex flex-col`}>
                     <MemoryBoard
                       step={engine.currentStep as ExecutionStep}
                       prevStep={prevStep as ExecutionStep | null}
-                      consoleOutput={consoleOutput}
                     />
                   </div>
-                  <div className="flex-[1.5] min-h-0">
+                  <div className={`${hasDataStructure ? 'flex-[1.5]' : 'h-[140px] shrink-0'} min-h-0`}>
                     <AlgorithmVisualizer step={engine.currentStep as ExecutionStep} activeSnippetId={activeSnippetId} uiLanguage={uiLanguage} prefersReducedMotion={prefersReducedMotion} colorblindMode={colorblindMode} />
                   </div>
                 </div>
@@ -228,8 +234,16 @@ export function MainWorkspace({
             </motion.div>
           </AnimatePresence>
         </div>
+        
+        {/* Global Console Output (compact) */}
+        {consoleOutput && (
+          <div className="shrink-0 max-h-[140px] min-h-[40px] p-2 bg-[#010409]">
+            <ConsoleOutput output={consoleOutput} />
+          </div>
+        )}
+
         {/* Panel Footer with Tabs */}
-        <div className="flex items-center gap-1 px-3 pt-0 pb-0 bg-[#010409]/80 backdrop-blur-2xl border-t border-white/[0.06] mt-auto shrink-0 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] overflow-x-auto">
+        <div className="flex items-center gap-1 px-3 pt-0 pb-0 bg-[#010409]/80 backdrop-blur-2xl border-t border-white/[0.06] mt-auto shrink-0 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] overflow-visible relative z-50">
           <WorkspaceTab id="memory" label="Memory" icon={Layers} activeTab={activeTab} setActiveTab={setActiveTab} />
           <WorkspaceTab id="algorithm" label="Algorithm" icon={BarChart3} activeTab={activeTab} setActiveTab={setActiveTab} />
           <WorkspaceTab id="tree" label="Tree" icon={TreePine} activeTab={activeTab} setActiveTab={setActiveTab} />

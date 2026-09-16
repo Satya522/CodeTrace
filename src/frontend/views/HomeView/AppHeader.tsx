@@ -249,7 +249,7 @@ export function AppHeader({
             whileHover={(!isPlaying && !isRunning) ? { y: -1, scale: 1.03 } : undefined}
             onClick={onRun}
             disabled={isPlaying || isRunning}
-            className="relative flex items-center gap-2 px-5 py-1.5 rounded-full bg-[#00E676] hover:bg-[#00c853] text-black font-bold text-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(0,230,118,0.4)] hover:shadow-[0_0_25px_rgba(0,230,118,0.65)] overflow-hidden"
+            className="relative flex items-center justify-center h-10 gap-2 px-6 rounded-full bg-[#00E676] hover:bg-[#00c853] text-[#010409] font-bold text-[13px] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(0,230,118,0.4)] hover:shadow-[0_0_25px_rgba(0,230,118,0.65)] overflow-hidden"
           >
             {/* Animated Sheen via Framer Motion */}
             <motion.div
@@ -277,56 +277,59 @@ export function AppHeader({
       {/* Right section: Playback & Icons */}
       <div className="flex items-center justify-center gap-4 lg:justify-end w-full lg:w-auto">
         {engine.steps.length > 0 && (
-          <motion.div variants={itemVariants} className="flex items-center gap-1 bg-black/30 rounded-full p-1 shadow-inner border border-white/5">
+          <motion.div variants={itemVariants} className="flex items-center gap-1.5 bg-[#010409]/60 backdrop-blur-xl rounded-full p-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] border border-white/10">
             <TooltipButton icon={RotateCcw} onClick={engine.reset} tooltip="Reset" />
             <TooltipButton icon={SkipBack} onClick={engine.prev} tooltip="Step back" />
             <motion.button 
-              whileTap={{ scale: 0.95 }}
+              whileTap={{ scale: 0.92 }}
+              whileHover={{ scale: 1.05 }}
               onClick={isPlaying ? engine.pause : engine.play} 
-              className="flex items-center justify-center w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
+              className="flex items-center justify-center w-8 h-8 rounded-full bg-[#00E676] text-[#010409] hover:bg-[#00c853] transition-all shadow-[0_0_15px_rgba(0,230,118,0.35)] hover:shadow-[0_0_25px_rgba(0,230,118,0.6)] z-10 mx-0.5"
               title={isPlaying ? "Pause" : "Play"}
             >
-              {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
+              {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
             </motion.button>
             <TooltipButton icon={SkipForward} onClick={engine.next} tooltip="Step forward" />
             
             {/* Timeline slider */}
-            <div className="relative group mx-2 w-20 lg:w-28 h-4 flex items-center">
+            <div className="relative group mx-2 w-24 lg:w-36 h-5 flex items-center">
               <input
                 type="range"
                 min={0}
                 max={Math.max(engine.steps.length - 1, 0)}
                 value={engine.currentIndex}
                 onChange={(e) => engine.goToStep(parseInt(e.target.value))}
-                className="absolute inset-0 w-full h-1 my-auto bg-white/10 rounded-full cursor-pointer appearance-none outline-none z-10 
-                  [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:shadow-lg [&::-webkit-slider-thumb]:transition-transform group-hover:[&::-webkit-slider-thumb]:scale-125"
+                className="absolute inset-0 w-full h-1.5 my-auto bg-white/5 rounded-full cursor-pointer appearance-none outline-none z-10 
+                  [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-[#00E676] [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:shadow-[0_0_10px_rgba(0,230,118,0.6)] [&::-webkit-slider-thumb]:transition-all group-hover:[&::-webkit-slider-thumb]:scale-125"
                 title={`Step ${engine.currentIndex + 1} of ${engine.steps.length}`}
               />
               <div 
-                className="absolute h-1 bg-gradient-to-r from-[#00E676] to-emerald-400 rounded-full pointer-events-none" 
+                className="absolute h-1.5 bg-gradient-to-r from-[#00E676] to-emerald-400 rounded-full pointer-events-none shadow-[0_0_10px_rgba(0,230,118,0.3)] transition-all duration-200" 
                 style={{ width: `${engine.steps.length > 1 ? (engine.currentIndex / (engine.steps.length - 1)) * 100 : 0}%` }}
               />
             </div>
             
-            <div className="text-[10px] font-mono text-white/50 px-1 min-w-[32px] text-center select-none">
-              {engine.currentIndex + 1}/{engine.steps.length}
-            </div>
-            
-            {/* Speed control */}
-            <div className="flex items-center gap-1 border-l border-white/10 pl-2 pr-1">
-              <Gauge size={12} className="text-white/40" />
-              <select
-                value={engine.speed}
-                onChange={(e) => engine.setSpeed(Number(e.target.value))}
-                className="bg-transparent text-[10px] font-mono text-white/70 border-none outline-none cursor-pointer appearance-none pr-1 hover:text-white transition-colors [&>option]:bg-[#10141E] [&>option]:text-white"
-                title="Playback speed"
-              >
-                <option value={3600}>.25x</option>
-                <option value={1800}>.5x</option>
-                <option value={900}>1x</option>
-                <option value={450}>2x</option>
-                <option value={225}>4x</option>
-              </select>
+            <div className="flex items-center gap-2 pr-2 border-l border-white/10 pl-3">
+              <div className="text-[11px] font-mono font-medium text-white/70 min-w-[36px] text-center select-none">
+                <span className="text-white">{engine.currentIndex + 1}</span><span className="text-white/30">/</span>{engine.steps.length}
+              </div>
+              
+              {/* Speed control */}
+              <div className="flex items-center gap-1 bg-white/[0.04] hover:bg-white/[0.08] px-2 py-1 rounded-md transition-colors cursor-pointer border border-white/5 group">
+                <Gauge size={12} className="text-[#00E676] opacity-70 group-hover:opacity-100 transition-opacity" />
+                <select
+                  value={engine.speed}
+                  onChange={(e) => engine.setSpeed(Number(e.target.value))}
+                  className="bg-transparent text-[10px] font-bold text-white/90 border-none outline-none cursor-pointer appearance-none pr-1 hover:text-[#00E676] transition-colors [&>option]:bg-[#10141E] [&>option]:text-white focus:ring-0"
+                  title="Playback speed"
+                >
+                  <option value={3600}>.25x</option>
+                  <option value={1800}>.5x</option>
+                  <option value={900}>1x</option>
+                  <option value={450}>2x</option>
+                  <option value={225}>4x</option>
+                </select>
+              </div>
             </div>
           </motion.div>
         )}
