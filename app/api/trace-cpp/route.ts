@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
-import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
-import crypto from "crypto";
+import {
+  checkCppSafety,
+  cleanupSessionDir,
+  createSessionDir,
+  getSafeChildEnv,
+  isLocalExecAllowed,
+  runFileAsync,
+} from "@/backend/lib/sandbox";
 
 // ─── Configuration ───
 const GPP_PATH = "g++";
 const GDB_PATH = "gdb";
-const TEMP_DIR = path.join(process.cwd(), ".temp_trace");
 const MAX_STEPS = 1500; // Max steps to generate in GDB script
 const GDB_TIMEOUT = 15000; // 15 seconds
 
@@ -278,10 +283,16 @@ run
 // ─── Main API Route ───
 
 export async function POST(req: Request) {
-  const sessionId = crypto.randomBytes(8).toString("hex");
-  const sessionDir = path.join(TEMP_DIR, sessionId);
+  let sessionDir = "";
 
   try {
+    if (!isLocalExecAllowed()) {
+      return NextResponse.json(
+        { ok: false, error: "Local C++ execution is disabled in production without a sandbox." },
+        { status: 403 }
+      );
+    }
+
     const { code } = await req.json();
 
     if (!code || typeof code !== "string") {
@@ -292,24 +303,32 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Code too long (max 50KB)" }, { status: 400 });
     }
 
-    // Create session directory
-    fs.mkdirSync(sessionDir, { recursive: true });
+    const safetyError = checkCppSafety(code);
+    if (safetyError) {
+      return NextResponse.json({ ok: false, error: safetyError }, { status: 403 });
+    }
+
+    // Create isolated session directory
+    sessionDir = createSessionDir();
 
     const srcPath = path.join(sessionDir, "user_code.cpp");
-    const exePath = path.join(sessionDir, "user_code.exe");
+    const exePath = path.join(sessionDir, process.platform === "win32" ? "user_code.exe" : "user_code");
     const gdbScriptPath = path.join(sessionDir, "trace.gdb");
 
     // 1. Write user code to temp file
     fs.writeFileSync(srcPath, code, "utf-8");
 
-    // 2. Compile with debug symbols
+    const safeEnv = getSafeChildEnv();
+
+    // 2. Compile with debug symbols asynchronously (no event-loop blocking, no shell)
     try {
-      execSync(`"${GPP_PATH}" -g -O0 -o "${exePath}" "${srcPath}" 2>&1`, {
+      await runFileAsync(GPP_PATH, ["-g", "-O0", "-o", exePath, srcPath], {
         timeout: 10000,
         cwd: sessionDir,
+        env: safeEnv,
       });
     } catch (compileError: any) {
-      const stderr = compileError.stdout?.toString() || compileError.stderr?.toString() || compileError.message;
+      const stderr = compileError.stderr || compileError.stdout || compileError.message || "Unknown compilation error";
       const cleanError = stderr.replace(/user_code\.cpp/g, "code.cpp");
       return NextResponse.json({
         ok: false,
@@ -321,20 +340,19 @@ export async function POST(req: Request) {
     const gdbScript = generateGdbScript(MAX_STEPS);
     fs.writeFileSync(gdbScriptPath, gdbScript, "utf-8");
 
-    // 4. Run GDB in batch mode
+    // 4. Run GDB in batch mode asynchronously with stripped env
     let gdbOutput: string;
     try {
-      gdbOutput = execSync(
-        `"${GDB_PATH}" -batch -x "${gdbScriptPath}" "${exePath}" 2>&1`,
-        {
-          timeout: GDB_TIMEOUT,
-          cwd: sessionDir,
-          maxBuffer: 10 * 1024 * 1024, // 10MB
-        }
-      ).toString();
+      const result = await runFileAsync(GDB_PATH, ["-batch", "-x", gdbScriptPath, exePath], {
+        timeout: GDB_TIMEOUT,
+        cwd: sessionDir,
+        maxBuffer: 10 * 1024 * 1024, // 10MB
+        env: safeEnv,
+      });
+      gdbOutput = `${result.stdout}\n${result.stderr}`;
     } catch (gdbError: any) {
       // GDB may exit with non-zero if the program ends mid-script. That's OK.
-      const output = gdbError.stdout?.toString() || gdbError.stderr?.toString() || "";
+      const output = `${gdbError.stdout || ""}\n${gdbError.stderr || ""}`;
       if (output.includes("===STEP_MARKER===")) {
         gdbOutput = output;
       } else {
@@ -349,9 +367,13 @@ export async function POST(req: Request) {
     const steps = parseGdbOutput(gdbOutput, code);
 
     if (steps.length === 0) {
+      const policyMatch = gdbOutput.match(/Error creating process[^\r\n]*/i);
+      const errorMessage = policyMatch
+        ? `Execution blocked by OS policy while starting compiled binary: ${policyMatch[0].trim()}`
+        : "No execution steps captured. The program may have exited immediately or failed to start.";
       return NextResponse.json({
         ok: false,
-        error: "No execution steps captured. The program may have exited immediately or failed to start.",
+        error: errorMessage,
       }, { status: 500 });
     }
 
@@ -396,13 +418,6 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   } finally {
-    // Cleanup temp files
-    try {
-      if (fs.existsSync(sessionDir)) {
-        fs.rmSync(sessionDir, { recursive: true, force: true });
-      }
-    } catch {
-      // Ignore cleanup errors
-    }
+    cleanupSessionDir(sessionDir);
   }
 }

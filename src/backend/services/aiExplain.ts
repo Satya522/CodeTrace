@@ -1,16 +1,17 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { ExecutionStep } from "@/frontend/types";
-
-const API_KEY = process.env.GEMINI_API_KEY || "";
-const genAI = new GoogleGenerativeAI(API_KEY);
+import type { ExecutionStep } from "@/frontend/types";
 
 export async function explainStepDetailed(code: string, language: string, step: ExecutionStep) {
-  if (!API_KEY) {
+  const apiKey = process.env.GEMINI_API_KEY || "";
+  if (!apiKey) {
     return {
-      en: "Detailed explanation unavailable. (No API key found in .env.local)",
-      hi: "विस्तृत विवरण अनुपलब्ध। (कोई API कुंजी नहीं मिली)"
+      en: "Detailed explanation unavailable. (No GEMINI_API_KEY found in .env)",
+      hi: "विस्तृत विवरण अनुपलब्ध। (.env में GEMINI_API_KEY नहीं मिली)",
     };
   }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const modelName = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
   const prompt = `You are an expert CS tutor.
 The user is stepping through a ${language} program.
@@ -36,11 +37,22 @@ Return ONLY a valid JSON object with the following schema:
 }
 `;
 
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const model = genAI.getGenerativeModel({ model: modelName });
   const result = await model.generateContent(prompt);
   let text = result.response.text();
-  // Strip markdown code fences if present
   text = text.replace(/^\s*```json\s*/i, "").replace(/```\s*$/i, "").trim();
-  
-  return JSON.parse(text);
+
+  try {
+    const parsed = JSON.parse(text);
+    if (typeof parsed?.en === "string" && typeof parsed?.hi === "string") {
+      return { en: parsed.en, hi: parsed.hi };
+    }
+  } catch {
+    // Fall back to returning the raw text cleanly if Gemini didn't emit strict JSON
+  }
+
+  return {
+    en: text || "Could not generate an explanation for this step.",
+    hi: text || "इस चरण के लिए विवरण उत्पन्न नहीं किया जा सका।",
+  };
 }

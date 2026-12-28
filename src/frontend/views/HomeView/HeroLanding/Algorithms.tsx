@@ -92,7 +92,7 @@ export const Algorithms = ({ onStart }: { onStart?: (code?: string, lang?: strin
         </div>
         <Link 
           href="/algorithms"
-          className="mt-8 hidden md:flex items-center gap-2 rounded-full bg-white/[0.03] border border-white/10 px-6 py-3 text-sm font-semibold text-white transition-all hover:bg-white/[0.08] hover:scale-105 hover:border-[#00E676]/30"
+          className="mt-8 hidden md:flex items-center gap-2 rounded-full bg-white/[0.03] border border-white/10 px-6 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-all hover:bg-white/[0.08] hover:scale-105 hover:border-[#00E676]/30"
         >
           View all templates <ArrowRight className="h-4 w-4 text-[#00E676]" />
         </Link>

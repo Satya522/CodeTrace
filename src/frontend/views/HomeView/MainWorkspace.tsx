@@ -1,38 +1,63 @@
 "use client";
 
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Layers, GitMerge, Database, BarChart3, TreePine, Beaker } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Layers, GitMerge, Database, BarChart3, TreePine, Beaker, Loader2 } from "lucide-react";
 import { EditorPanel } from "@/frontend/components/EditorPanel";
 import { MemoryBoard } from "@/frontend/components/MemoryBoard";
-import { CallTreeView } from "@/frontend/components/CallTreeView";
-import { TreeVisualizer } from "@/frontend/components/TreeVisualizer";
-import { DatabaseBoard } from "@/frontend/components/DatabaseBoard/index";
-import { ERDiagram } from "@/frontend/components/DatabaseBoard/ERDiagram";
-import { AlgorithmVisualizer } from "@/frontend/components/AlgorithmVisualizer";
-import { TestsPanel } from "@/frontend/components/TestsPanel";
 import { ConsoleOutput } from "@/frontend/components/ConsoleOutput";
 import type { ExecutionStep, QueryStep, NoSQLStep } from "@/frontend/types";
 import { AnimatePresence, motion } from "framer-motion";
 import { fadeScaleVariant } from "@/frontend/lib/motion/variants";
 
+const TabLoader = () => (
+  <div className="flex h-full w-full items-center justify-center text-white/40 gap-2 text-xs">
+    <Loader2 size={16} className="animate-spin text-[#00E676]" />
+    Loading visualizer...
+  </div>
+);
+
+const CallTreeView = dynamic(
+  () => import("@/frontend/components/CallTreeView").then((m) => m.CallTreeView),
+  { ssr: false, loading: TabLoader }
+);
+const TreeVisualizer = dynamic(
+  () => import("@/frontend/components/TreeVisualizer").then((m) => m.TreeVisualizer),
+  { ssr: false, loading: TabLoader }
+);
+const DatabaseBoard = dynamic(
+  () => import("@/frontend/components/DatabaseBoard/index").then((m) => m.DatabaseBoard),
+  { ssr: false, loading: TabLoader }
+);
+const ERDiagram = dynamic(
+  () => import("@/frontend/components/DatabaseBoard/ERDiagram").then((m) => m.ERDiagram),
+  { ssr: false, loading: TabLoader }
+);
+const AlgorithmVisualizer = dynamic(
+  () => import("@/frontend/components/AlgorithmVisualizer").then((m) => m.AlgorithmVisualizer),
+  { ssr: false, loading: TabLoader }
+);
+const TestsPanel = dynamic(
+  () => import("@/frontend/components/TestsPanel").then((m) => m.TestsPanel),
+  { ssr: false, loading: TabLoader }
+);
+
 const WorkspaceTab = ({ id, label, icon: Icon, activeTab, setActiveTab, extraClasses = "" }: any) => {
   const isActive = activeTab === id;
   return (
-    <div className={`relative group flex items-center justify-center ${extraClasses}`}>
+    <div className={`relative group flex items-center justify-center shrink-0 ${extraClasses}`}>
       <button
         onClick={() => setActiveTab(id)}
-        className={`flex items-center gap-1.5 px-2.5 py-2 border-t-2 transition-all duration-200 text-xs ${
+        title={label}
+        className={`flex items-center gap-1.5 px-2.5 py-2 border-t-2 whitespace-nowrap transition-all duration-200 text-xs ${
           isActive 
             ? "border-[#00E676] text-[#00E676] bg-emerald-500/10 font-semibold shadow-[inset_0_2px_10px_rgba(0,230,118,0.08)]" 
             : "border-transparent text-white/50 hover:text-white hover:bg-white/[0.04] font-medium"
         }`}
       >
-        <Icon size={15} className={isActive ? "text-[#00E676]" : "text-white/40 group-hover:text-white/80 transition-colors"} />
-        <span className="hidden xl:inline">{label}</span>
+        <Icon size={15} className={`shrink-0 ${isActive ? "text-[#00E676]" : "text-white/40 group-hover:text-white/80 transition-colors"}`} />
+        <span className="hidden 2xl:inline">{label}</span>
       </button>
-      <div className="absolute bottom-full mb-2 px-2.5 py-1 bg-[#010409]/95 border border-[#00E676]/30 shadow-[0_4px_12px_rgba(0,230,118,0.2)] text-[#00E676] text-[11px] font-sans font-bold tracking-wide whitespace-nowrap rounded-md opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-50 transform translate-y-1 group-hover:translate-y-0">
-        {label}
-      </div>
     </div>
   );
 };
@@ -124,6 +149,17 @@ export function MainWorkspace({
 
   // Check if database tab should be shown
   const hasDbSteps = engine.steps.some((s: any) => 'affectedTables' in s || 'collections' in s);
+
+  // Auto-switch to Database tab when DB steps arrive, and leave DB/Schema tabs when switching away
+  useEffect(() => {
+    if (hasDbSteps && (activeTab === "memory" || activeTab === "algorithm" || activeTab === "tree" || activeTab === "calltree")) {
+      setActiveTab("database");
+    } else if (!hasDbSteps && activeTab === "database") {
+      setActiveTab("memory");
+    } else if (currentLanguage !== "sql" && activeTab === "schema") {
+      setActiveTab("memory");
+    }
+  }, [hasDbSteps, currentLanguage, activeTab]);
 
   // Check if there is a data structure for AlgorithmVisualizer
   const hasDataStructure = engine.currentStep?.heap?.some((obj: any) => 
@@ -243,7 +279,7 @@ export function MainWorkspace({
         )}
 
         {/* Panel Footer with Tabs */}
-        <div className="flex items-center gap-1 px-3 pt-0 pb-0 bg-[#010409]/80 backdrop-blur-2xl border-t border-white/[0.06] mt-auto shrink-0 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] overflow-visible relative z-50">
+        <div className="flex flex-nowrap items-center gap-0.5 px-2 pt-0 pb-0 bg-[#010409]/80 backdrop-blur-2xl border-t border-white/[0.06] mt-auto shrink-0 shadow-[0_-4px_20px_rgba(0,0,0,0.5)] overflow-x-auto custom-scrollbar relative z-50">
           <WorkspaceTab id="memory" label="Memory" icon={Layers} activeTab={activeTab} setActiveTab={setActiveTab} />
           <WorkspaceTab id="algorithm" label="Algorithm" icon={BarChart3} activeTab={activeTab} setActiveTab={setActiveTab} />
           <WorkspaceTab id="tree" label="Tree" icon={TreePine} activeTab={activeTab} setActiveTab={setActiveTab} />

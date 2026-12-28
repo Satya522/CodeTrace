@@ -85,17 +85,17 @@ export const Features = () => {
         {featureList.map((feature, idx) => (
           <motion.div
             key={idx}
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ delay: idx * 0.1 }}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/5 bg-white/[0.02] p-8 md:p-10 transition-all duration-500 hover:-translate-y-1 hover:bg-white/[0.04] hover:shadow-[0_10px_40px_-10px_rgba(0,230,118,0.15)]"
+            viewport={{ once: true, amount: 0.05 }}
+            transition={{ duration: 0.3, delay: Math.min(idx * 0.03, 0.12) }}
+            className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/5 bg-white/[0.02] p-8 md:p-10 transition-all duration-300 hover:-translate-y-1 hover:bg-white/[0.04] hover:shadow-[0_10px_40px_-10px_rgba(0,230,118,0.15)]"
           >
             {/* Subtle inner border glow on hover */}
             <div className="absolute inset-0 rounded-3xl border border-white/0 transition-colors duration-500 group-hover:border-emerald-500/20" />
             
             <div className="relative z-10">
-              <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-white/10 to-white/5 shadow-inner border border-white/10 transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3">
+              <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-white/10 to-white/5 shadow-inner border border-white/10 transition-transform duration-300 group-hover:scale-105">
                 {feature.icon}
               </div>
               <h3 className="mb-3 text-2xl font-bold text-white transition-colors duration-300 group-hover:text-emerald-400">{feature.title}</h3>
@@ -143,7 +143,7 @@ export const Features = () => {
                 <span className="ml-2 text-xs font-mono text-white/40 tracking-wider">trace_output.json</span>
               </div>
               <div className="relative z-10 p-6 font-mono text-sm text-white/70">
-                <div className="text-white/40 mb-3">// Trace Output Example</div>
+                <div className="text-white/40 mb-3">{"// Trace Output Example"}</div>
                 <div><span className="text-pink-400">"step"</span>: <span className="text-purple-400">42</span>,</div>
                 <div><span className="text-pink-400">"line"</span>: <span className="text-purple-400">15</span>,</div>
                 <div><span className="text-pink-400">"callStack"</span>: [</div>

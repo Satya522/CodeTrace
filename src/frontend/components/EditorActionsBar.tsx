@@ -29,7 +29,7 @@ const IconButton = ({
   <div className="relative group flex items-center justify-center">
     <button 
       onClick={onClick}
-      className={`flex items-center justify-center p-2.5 border-t-2 border-b-0 transition-all duration-200 ${
+      className={`flex items-center justify-center p-2 sm:p-2.5 border-t-2 border-b-0 transition-all duration-200 ${
         isActive 
           ? `${activeColor} shadow-[inset_0_2px_10px_rgba(0,230,118,0.08)]` 
           : `border-transparent text-white/40 hover:text-white hover:bg-white/[0.04]`
@@ -56,7 +56,7 @@ export function EditorActionsBar({
   toggleFullscreen
 }: EditorActionsBarProps) {
   return (
-    <div className="flex items-center ml-auto gap-0.5">
+    <div className="flex items-center ml-auto gap-0.5 shrink-0">
       <IconButton 
         icon={Target} 
         label="Daily Challenge" 
@@ -109,7 +109,7 @@ export function EditorActionsBar({
           href="https://github.com/Satya522/CodeTrace" 
           target="_blank" 
           rel="noreferrer"
-          className="flex items-center justify-center p-2.5 border-t-2 border-b-0 border-transparent text-white/40 hover:text-white hover:bg-white/[0.04] transition-all duration-200"
+          className="flex items-center justify-center p-2 sm:p-2.5 border-t-2 border-b-0 border-transparent text-white/40 hover:text-white hover:bg-white/[0.04] transition-all duration-200"
         >
           <Github size={16} />
         </a>

@@ -22,13 +22,13 @@ export const EXAMPLES: CodeExample[] = [
     id: "python",
     name: "Python",
     language: "python",
-    code: `# Write your Python code here\n`
+    code: `nums = [5, 2, 8, 1]\ntotal = 0\nfor n in nums:\n    total += n\nprint("Total:", total)\n`
   },
   {
     id: "javascript",
     name: "JavaScript",
     language: "javascript",
-    code: `// Write your JavaScript code here\n`
+    code: `const nums = [5, 2, 8, 1];\nlet total = 0;\nfor (let i = 0; i < nums.length; i++) {\n  total += nums[i];\n}\nconsole.log("Total:", total);\n`
   },
   {
     id: "c",
@@ -44,14 +44,14 @@ export const EXAMPLES: CodeExample[] = [
   },
   {
     id: "sql",
-    name: "PostgreSQL",
+    name: "SQL (SQLite)",
     language: "sql",
-    code: `-- Write your PostgreSQL queries here\n`
+    code: `CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, role TEXT);\nINSERT INTO users (id, name, role) VALUES (1, 'Alice', 'Admin');\nINSERT INTO users (id, name, role) VALUES (2, 'Bob', 'Engineer');\nSELECT * FROM users;\n`
   },
   {
     id: "nosql",
     name: "MongoDB",
     language: "nosql",
-    code: `// MongoDB-style JavaScript queries\n\nconst users = [\n  { name: "Alice", age: 25 },\n  { name: "Bob", age: 30 },\n  { name: "Charlie", age: 35 }\n];\n\nconst adults = users.filter(u => u.age >= 30);\nconsole.log(adults);\n`
+    code: `// MongoDB-style queries\ndb.users.insertOne({ name: "Alice", age: 25, role: "developer" });\ndb.users.insertMany([{ name: "Bob", age: 30 }, { name: "Charlie", age: 35 }]);\ndb.users.updateOne({ name: "Alice" }, { $set: { role: "senior" }, $inc: { age: 1 } });\ndb.users.deleteOne({ name: "Bob" });\ndb.users.find({ age: { $gte: 26 } });\n`
   }
 ];

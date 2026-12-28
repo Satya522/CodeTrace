@@ -101,7 +101,7 @@ export function DatabaseBoard({ sqlStep, nosqlStep, prevSqlStep, prevNosqlStep, 
     });
 
     return { sqlNodes: newNodes, sqlEdges: newEdges };
-  }, [sqlStep, prevSqlStep]);
+  }, [sqlStep, prevSqlStep, uiLanguage]);
 
   // Memoize graph building for NoSQL
   const { nosqlNodes, nosqlEdges } = useMemo(() => {
@@ -215,7 +215,7 @@ export function DatabaseBoard({ sqlStep, nosqlStep, prevSqlStep, prevNosqlStep, 
     });
 
     return { nosqlNodes: newNodes, nosqlEdges: newEdges };
-  }, [nosqlStep, prevNosqlStep]);
+  }, [nosqlStep, prevNosqlStep, uiLanguage]);
 
   if (!sqlStep && !nosqlStep) {
     return (

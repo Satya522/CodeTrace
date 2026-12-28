@@ -93,7 +93,7 @@ export const Footer = ({ onStart }: { onStart?: () => void }) => {
               <Link href="https://github.com/Satya522/CodeTrace" target="_blank" className="text-white/40 transition-colors duration-300 hover:text-[#00E676]">
                 <Github size={20} />
               </Link>
-              <Link href="#" className="text-white/40 transition-colors duration-300 hover:text-[#00E676]">
+              <Link href="/contact" className="text-white/40 transition-colors duration-300 hover:text-[#00E676]">
                 <Twitter size={20} />
               </Link>
             </div>

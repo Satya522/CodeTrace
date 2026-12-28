@@ -20,6 +20,12 @@ export default function VSCodeEmbedPage() {
     };
 
     window.addEventListener("message", messageHandler);
+
+    // Notify parent host (VS Code webview) that the embed is ready to receive code
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: "CODETRACE_READY" }, "*");
+    }
+
     return () => window.removeEventListener("message", messageHandler);
   }, []);
 

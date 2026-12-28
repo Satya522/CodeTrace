@@ -186,7 +186,7 @@ export function AppHeader({
         variants={containerVariants}
         initial="hidden"
         animate="show"
-        className="flex flex-col lg:flex-row items-center justify-between gap-4 bg-[#010409]/80 px-5 py-2.5 shadow-[0_8px_30px_rgba(0,0,0,0.55),0_0_50px_-15px_rgba(0,230,118,0.25)] backdrop-blur-2xl border-b border-white/[0.06] z-20 relative"
+        className="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 xl:gap-3 bg-[#010409]/80 px-3 sm:px-4 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.55),0_0_50px_-15px_rgba(0,230,118,0.25)] backdrop-blur-2xl border-b border-white/[0.06] z-20 relative w-full max-w-full"
       >
         {/* Noise texture overlay — soft-light reads on dark bg, overlay doesn't */}
         <div className="absolute inset-0 opacity-[0.05] mix-blend-soft-light pointer-events-none" style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E")' }} />
@@ -204,25 +204,24 @@ export function AppHeader({
         </div>
 
       {/* Left section: Logo & Badge */}
-      <div className="flex items-center gap-5 w-full lg:w-auto justify-between lg:justify-start">
-        <motion.div variants={itemVariants} className={`flex items-center gap-3.5 group ${isEmbed ? 'cursor-default' : 'cursor-pointer'}`} onClick={() => !isEmbed && onBackToHome?.()}>
-          <img src="/logo-icon.png" alt="CodeTrace" className="w-9 h-9 rounded-lg transition-all duration-300 group-hover:scale-110" />
+      <div className="order-1 flex items-center gap-3 shrink-0">
+        <motion.div variants={itemVariants} className={`flex items-center gap-2.5 sm:gap-3.5 group shrink-0 ${isEmbed ? 'cursor-default' : 'cursor-pointer'}`} onClick={() => !isEmbed && onBackToHome?.()}>
+          <img src="/logo-icon.png" alt="CodeTrace" className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg shrink-0 transition-all duration-300 group-hover:scale-110" />
           
           {/* Typography */}
-          <div className="flex flex-col justify-center">
-            <h1 className="text-[17px] leading-tight font-black tracking-tight text-white flex items-center">
+          <div className="flex flex-col justify-center shrink-0">
+            <span className="text-[16px] sm:text-[17px] leading-tight font-black tracking-tight text-white flex items-center whitespace-nowrap">
               Code<span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00E676] to-emerald-500">Trace</span>
-            </h1>
-            <span className="text-[9px] font-mono font-medium text-white/40 tracking-[0.2em] uppercase leading-none mt-1">
+            </span>
+            <span className="text-[8px] sm:text-[9px] font-mono font-medium text-white/40 tracking-[0.2em] uppercase leading-none mt-1 whitespace-nowrap">
               Visual Engine
             </span>
           </div>
         </motion.div>
-        
       </div>
 
       {/* Center section: Pickers & Run */}
-      <div className="flex flex-wrap items-center gap-3.5 w-full lg:w-auto justify-center lg:ml-auto">
+      <div className="order-3 xl:order-2 flex flex-wrap sm:flex-nowrap items-center gap-2 xl:gap-2.5 w-full xl:w-auto justify-center xl:ml-auto shrink-0">
         <motion.div variants={itemVariants}>
           <LanguageSelector
             selectedId={selectedExampleId}
@@ -243,13 +242,13 @@ export function AppHeader({
           </motion.div>
         )}
 
-        <motion.div variants={itemVariants} className="relative group">
+        <motion.div variants={itemVariants} className="relative group shrink-0">
           <motion.button
             whileTap={(!isPlaying && !isRunning) ? { scale: 0.96 } : undefined}
             whileHover={(!isPlaying && !isRunning) ? { y: -1, scale: 1.03 } : undefined}
             onClick={onRun}
             disabled={isPlaying || isRunning}
-            className="relative flex items-center justify-center h-10 gap-2 px-6 rounded-full bg-[#00E676] hover:bg-[#00c853] text-[#010409] font-bold text-[13px] transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(0,230,118,0.4)] hover:shadow-[0_0_25px_rgba(0,230,118,0.65)] overflow-hidden"
+            className="relative flex items-center justify-center h-9 gap-1.5 px-4 rounded-full bg-[#00E676] hover:bg-[#00c853] text-[#010409] font-bold text-[13px] whitespace-nowrap transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_0_20px_rgba(0,230,118,0.4)] hover:shadow-[0_0_25px_rgba(0,230,118,0.65)] overflow-hidden"
           >
             {/* Animated Sheen via Framer Motion */}
             <motion.div
@@ -274,25 +273,25 @@ export function AppHeader({
         </motion.div>
       </div>
 
-      {/* Right section: Playback & Icons */}
-      <div className="flex items-center justify-center gap-4 lg:justify-end w-full lg:w-auto">
-        {engine.steps.length > 0 && (
-          <motion.div variants={itemVariants} className="flex items-center gap-1.5 bg-[#010409]/60 backdrop-blur-xl rounded-full p-1.5 shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] border border-white/10">
-            <TooltipButton icon={RotateCcw} onClick={engine.reset} tooltip="Reset" />
-            <TooltipButton icon={SkipBack} onClick={engine.prev} tooltip="Step back" />
+      {/* Playback Controls (sits on its own clean row below xl, inline on xl+) */}
+      {engine.steps.length > 0 && (
+        <motion.div variants={itemVariants} className="order-4 xl:order-3 w-full xl:w-auto flex justify-center shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-[#010409]/60 backdrop-blur-xl rounded-full px-1.5 sm:px-2 py-1 shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] border border-white/10 max-w-full">
+            <TooltipButton icon={RotateCcw} onClick={engine.reset} tooltip="Reset" className="!w-7 !h-7 sm:!w-8 sm:!h-8" />
+            <TooltipButton icon={SkipBack} onClick={engine.prev} tooltip="Step back" className="!w-7 !h-7 sm:!w-8 sm:!h-8" />
             <motion.button 
               whileTap={{ scale: 0.92 }}
               whileHover={{ scale: 1.05 }}
               onClick={isPlaying ? engine.pause : engine.play} 
-              className="flex items-center justify-center w-8 h-8 rounded-full bg-[#00E676] text-[#010409] hover:bg-[#00c853] transition-all shadow-[0_0_15px_rgba(0,230,118,0.35)] hover:shadow-[0_0_25px_rgba(0,230,118,0.6)] z-10 mx-0.5"
+              className="flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#00E676] text-[#010409] hover:bg-[#00c853] transition-all shadow-[0_0_15px_rgba(0,230,118,0.35)] hover:shadow-[0_0_25px_rgba(0,230,118,0.6)] z-10 mx-0.5 shrink-0"
               title={isPlaying ? "Pause" : "Play"}
             >
-              {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
+              {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" className="ml-0.5" />}
             </motion.button>
-            <TooltipButton icon={SkipForward} onClick={engine.next} tooltip="Step forward" />
+            <TooltipButton icon={SkipForward} onClick={engine.next} tooltip="Step forward" className="!w-7 !h-7 sm:!w-8 sm:!h-8" />
             
             {/* Timeline slider */}
-            <div className="relative group mx-2 w-24 lg:w-36 h-5 flex items-center">
+            <div className="relative group mx-1 sm:mx-1.5 w-16 sm:w-28 xl:w-28 h-5 flex items-center shrink-0">
               <input
                 type="range"
                 min={0}
@@ -309,18 +308,18 @@ export function AppHeader({
               />
             </div>
             
-            <div className="flex items-center gap-2 pr-2 border-l border-white/10 pl-3">
-              <div className="text-[11px] font-mono font-medium text-white/70 min-w-[36px] text-center select-none">
+            <div className="flex items-center gap-1.5 sm:gap-2 pr-1 sm:pr-2 border-l border-white/10 pl-2 sm:pl-3 shrink-0">
+              <div className="text-[10px] sm:text-[11px] font-mono font-medium text-white/70 min-w-[30px] sm:min-w-[36px] text-center select-none whitespace-nowrap">
                 <span className="text-white">{engine.currentIndex + 1}</span><span className="text-white/30">/</span>{engine.steps.length}
               </div>
               
               {/* Speed control */}
-              <div className="flex items-center gap-1 bg-white/[0.04] hover:bg-white/[0.08] px-2 py-1 rounded-md transition-colors cursor-pointer border border-white/5 group">
-                <Gauge size={12} className="text-[#00E676] opacity-70 group-hover:opacity-100 transition-opacity" />
+              <div className="flex items-center gap-1 bg-white/[0.04] hover:bg-white/[0.08] px-1.5 sm:px-2 py-1 rounded-md transition-colors cursor-pointer border border-white/5 group">
+                <Gauge size={12} className="hidden sm:block text-[#00E676] opacity-70 group-hover:opacity-100 transition-opacity" />
                 <select
                   value={engine.speed}
                   onChange={(e) => engine.setSpeed(Number(e.target.value))}
-                  className="bg-transparent text-[10px] font-bold text-white/90 border-none outline-none cursor-pointer appearance-none pr-1 hover:text-[#00E676] transition-colors [&>option]:bg-[#10141E] [&>option]:text-white focus:ring-0"
+                  className="bg-transparent text-[10px] font-bold text-white/90 border-none outline-none cursor-pointer appearance-none pr-0.5 sm:pr-1 hover:text-[#00E676] transition-colors [&>option]:bg-[#10141E] [&>option]:text-white focus:ring-0"
                   title="Playback speed"
                 >
                   <option value={3600}>.25x</option>
@@ -331,17 +330,18 @@ export function AppHeader({
                 </select>
               </div>
             </div>
-          </motion.div>
-        )}
+          </div>
+        </motion.div>
+      )}
 
-        {/* Right Menu */}
-        <motion.div variants={itemVariants} className="flex items-center">
-          <div className="relative" ref={menuRef}>
-            <TooltipButton 
-              icon={isMenuOpen ? X : Menu} 
-              onClick={() => setIsMenuOpen(!isMenuOpen)} 
-              tooltip="Menu" 
-            />
+      {/* Right Menu (anchored top-right next to Logo below xl, far-right inline on xl+) */}
+      <motion.div variants={itemVariants} className="order-2 xl:order-4 flex items-center shrink-0 ml-auto xl:ml-0">
+        <div className="relative" ref={menuRef}>
+          <TooltipButton 
+            icon={isMenuOpen ? X : Menu} 
+            onClick={() => setIsMenuOpen(!isMenuOpen)} 
+            tooltip="Menu" 
+          />
 
             <AnimatePresence>
               {isMenuOpen && (
@@ -448,8 +448,7 @@ export function AppHeader({
               )}
             </AnimatePresence>
           </div>
-        </motion.div>
-      </div>
+      </motion.div>
       </motion.header>
     </>
   );

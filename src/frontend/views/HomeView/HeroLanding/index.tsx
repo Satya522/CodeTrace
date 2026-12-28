@@ -8,6 +8,7 @@ import { Languages } from "./Languages";
 import { Algorithms } from "./Algorithms";
 import { TrustedBy } from "./TrustedBy";
 import { Testimonials } from "./Testimonials";
+import { FinalCTA } from "./FinalCTA";
 import { Footer } from "./Footer";
 import { VisualizerShowcase } from "./VisualizerShowcase";
 import { useReducedMotion } from "framer-motion";
@@ -63,6 +64,8 @@ export function HeroLanding({ onStart }: HeroLandingProps) {
         <Algorithms onStart={onStart} />
         
         <Testimonials />
+
+        <FinalCTA onStart={onStart} />
       </main>
 
       <Footer onStart={onStart} />

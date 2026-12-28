@@ -10,7 +10,7 @@
 ## 🚀 Our Mission
 We believe understanding code shouldn't require guessing. Our mission is to **democratize complex logic** by building a platform where algorithms are not just executed—but visually deconstructed. 
 
-> *"We don't just run code; we reveal its soul. Turning black-box execution into a transparent, interactive experience."*
+> *We don't just run code; we reveal its soul. Turning black-box execution into a transparent, interactive experience.*
 
 ---
 
@@ -55,7 +55,7 @@ CodeTrace is driven by a passion for solving real-world developer problems and p
 
 CodeTrace isn't just our product—it's **yours**.
 
-- 📖 **Read the Docs**: Explore our comprehensive [Documentation](#)
-- 👾 **Join Discord**: Chat with the community [Join Now](#)
+- 📖 **Read the Docs**: Explore our comprehensive [Documentation](/docs)
+- 👾 **Join Discord**: Chat with the community [Join Now](/discord)
 
 

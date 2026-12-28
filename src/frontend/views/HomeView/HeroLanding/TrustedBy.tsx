@@ -41,8 +41,10 @@ export const TrustedBy = () => {
                 key={idx}
                 className="flex items-center gap-3 text-white/30 transition-colors hover:text-white/80 grayscale hover:grayscale-0 duration-300"
               >
-                <company.icon className="h-8 w-8" />
-                <span className="text-xl font-bold tracking-tight">{company.name}</span>
+                <company.icon className={company.name === "Uber" ? "h-10 w-16" : "h-8 w-8"} />
+                {company.name !== "Uber" && (
+                  <span className="text-xl font-bold tracking-tight">{company.name}</span>
+                )}
               </div>
             ))}
           </div>

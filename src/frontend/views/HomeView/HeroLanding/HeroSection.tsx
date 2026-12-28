@@ -41,7 +41,7 @@ const codeSnippets = [
         <br/>
         {'}'}
         <br/><br/>
-        <span className="text-white/40">// Terminal Output:</span><br/>
+        <span className="text-white/40">{"// Terminal Output:"}</span><br/>
         <span className="text-emerald-400">&gt; Starting sandbox...</span><br/>
         <span className="text-emerald-400">&gt; Execution finished in 42ms.</span><br/>
         <span className="text-emerald-400">&gt; Trace completed. Captured 1,204 memory frames.</span><br/>
@@ -214,7 +214,7 @@ export const HeroSection = ({ onStart }: { onStart: () => void }) => {
             <br className="hidden lg:block"/>for every business
           </h1>
           <p className="mx-auto max-w-2xl text-lg text-white/60 sm:text-xl lg:mx-0 font-medium leading-relaxed">
-            Robust, scalable, and <a href="https://github.com" target="_blank" rel="noopener noreferrer" className="text-[#00E676] underline decoration-[#00E676]/50 underline-offset-4 hover:opacity-80 transition-opacity">open-source ↗</a> online code execution system for humans and AI. Build the future with CodeTrace.
+            Robust, scalable, and <a href="https://github.com/Satya522/CodeTrace" target="_blank" rel="noopener noreferrer" className="text-[#00E676] underline decoration-[#00E676]/50 underline-offset-4 hover:opacity-80 transition-opacity">open-source ↗</a> online code execution system for humans and AI. Build the future with CodeTrace.
           </p>
         </div>
 
@@ -230,7 +230,7 @@ export const HeroSection = ({ onStart }: { onStart: () => void }) => {
             Start Visualizing
           </button>
           <a
-            href="https://github.com"
+            href="https://github.com/Satya522/CodeTrace"
             target="_blank"
             rel="noopener noreferrer"
             className="group flex h-12 sm:h-14 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 backdrop-blur-sm px-8 text-base font-semibold text-white transition-all hover:bg-white/10 hover:border-white/20"

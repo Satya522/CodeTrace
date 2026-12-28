@@ -6,7 +6,7 @@ import { ArrowRight, TerminalSquare } from "lucide-react";
 
 export const FinalCTA = ({ onStart }: { onStart?: () => void }) => {
   return (
-    <section className="relative w-full border-t border-white/5 bg-black py-32 overflow-hidden">
+    <section className="relative w-full border-t border-white/5 bg-black py-16 md:py-24 overflow-hidden">
       {/* Background Gradients */}
       <div className="absolute top-1/2 left-1/2 -z-10 h-[400px] w-[800px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-r from-blue-500/20 to-[#00E676]/20 blur-[120px] pointer-events-none mix-blend-screen" />
       
@@ -16,7 +16,7 @@ export const FinalCTA = ({ onStart }: { onStart?: () => void }) => {
           whileInView={{ opacity: 1, scale: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="relative rounded-3xl border border-white/10 bg-[#0A0A0A]/50 p-12 md:p-20 backdrop-blur-xl shadow-[0_0_100px_-20px_rgba(0,230,118,0.15)]"
+          className="relative rounded-3xl border border-white/10 bg-[#0A0A0A]/50 p-8 sm:p-12 md:p-16 backdrop-blur-xl shadow-[0_0_100px_-20px_rgba(0,230,118,0.15)]"
         >
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#00E676]/20 to-blue-500/20 border border-white/10 shadow-[inset_0_0_20px_rgba(255,255,255,0.05)]">
             <TerminalSquare className="h-8 w-8 text-white" />

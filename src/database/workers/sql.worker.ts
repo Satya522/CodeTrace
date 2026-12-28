@@ -5,9 +5,11 @@ let sqlPromise: Promise<any> | null = null;
 
 export interface SqlSnapshot {
   tables: Record<string, any[]>;
+  columns: Record<string, string[]>;
   schema: Record<string, string>;
   indexes: Record<string, string[]>;
   foreignKeys: Record<string, { column: string; referencesTable: string; referencesColumn: string; }[]>;
+  rowsAffected: number;
   queryPlan?: string;
   statement: string;
 }
@@ -35,15 +37,16 @@ self.onmessage = async (e: MessageEvent) => {
 
     const steps: SqlSnapshot[] = [];
 
-    // Split code into statements (naive split for demo purposes)
-    // A robust parser would use an AST, but for basic SQL this is sufficient
-    const statements = code.split(';').map((s: string) => s.trim()).filter(Boolean);
+    // Strip -- single-line comments and split by semicolons
+    const cleaned = code.replace(/--[^\n]*/g, "");
+    const statements = cleaned.split(';').map((s: string) => s.trim()).filter(Boolean);
 
     for (const stmt of statements) {
       if (!stmt) continue;
 
-      // 1. Execute the statement
+      // 1. Execute the statement and capture real rowsAffected
       db.run(stmt);
+      const rowsAffected = typeof db.getRowsModified === "function" ? db.getRowsModified() : 0;
 
       // 2. Extract Query Plan if applicable (SELECT, UPDATE, DELETE, etc.)
       let queryPlan = undefined;
@@ -59,8 +62,9 @@ self.onmessage = async (e: MessageEvent) => {
         }
       }
 
-      // 3. Snapshot all tables and indexes
+      // 3. Snapshot all tables, columns, and indexes
       const tables: Record<string, any[]> = {};
+      const columnsMap: Record<string, string[]> = {};
       const schema: Record<string, string> = {};
       const indexes: Record<string, string[]> = {};
       const foreignKeys: Record<string, { column: string; referencesTable: string; referencesColumn: string; }[]> = {};
@@ -75,13 +79,25 @@ self.onmessage = async (e: MessageEvent) => {
           const tbl_name = row[3] as string;
           
           if (type === 'table') {
+            const safeName = name.replace(/"/g, '""');
             schema[name] = sql;
+            columnsMap[name] = [];
             indexes[name] = []; // initialize
             foreignKeys[name] = []; // initialize
 
+            // Fetch real column definitions via PRAGMA table_info
+            try {
+              const infoResult = db.exec(`PRAGMA table_info("${safeName}")`);
+              if (infoResult.length > 0 && infoResult[0].values) {
+                columnsMap[name] = infoResult[0].values.map((colRow) => String(colRow[1]));
+              }
+            } catch {
+              // ignore pragma errors
+            }
+
             // Fetch foreign keys
             try {
-              const fkResult = db.exec(`PRAGMA foreign_key_list("${name}")`);
+              const fkResult = db.exec(`PRAGMA foreign_key_list("${safeName}")`);
               if (fkResult.length > 0) {
                 // columns: id, seq, table, from, to, on_update, on_delete, match
                 for (const fkRow of fkResult[0].values) {
@@ -98,9 +114,10 @@ self.onmessage = async (e: MessageEvent) => {
             
             // Fetch all rows for the table
             try {
-              const dataResult = db.exec(`SELECT * FROM ${name}`);
+              const dataResult = db.exec(`SELECT * FROM "${safeName}"`);
               if (dataResult.length > 0) {
                 const columns = dataResult[0].columns;
+                if (columnsMap[name].length === 0) columnsMap[name] = columns;
                 const rows = dataResult[0].values.map(valArray => {
                   const rowObj: any = {};
                   columns.forEach((col, i) => {
@@ -125,9 +142,11 @@ self.onmessage = async (e: MessageEvent) => {
       steps.push({
         statement: stmt,
         tables,
+        columns: columnsMap,
         schema,
         indexes,
         foreignKeys,
+        rowsAffected,
         queryPlan
       });
     }
@@ -139,11 +158,16 @@ self.onmessage = async (e: MessageEvent) => {
       error: null
     });
   } catch (err: any) {
+    const rawMsg = err?.message ?? "SQL Execution Error";
+    const isPgSyntax = /\b(?:SERIAL|ILIKE|RETURNING|JSONB|BYTEA|TIMESTAMPTZ)\b/i.test(code);
+    const errorMsg = isPgSyntax
+      ? `${rawMsg} (Note: the in-browser SQL engine runs SQLite via sql.js; PostgreSQL-only keywords like SERIAL/ILIKE/RETURNING/JSONB are not supported.)`
+      : rawMsg;
     self.postMessage({
       requestId,
       ok: false,
       steps: [],
-      error: err.message ?? "SQL Execution Error"
+      error: errorMsg
     });
   }
 };

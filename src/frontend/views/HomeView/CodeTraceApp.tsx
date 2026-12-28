@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Loader2, Check } from "lucide-react";
@@ -10,15 +11,17 @@ import { MainWorkspace } from "./MainWorkspace";
 import { HeroLanding } from "./HeroLanding/index";
 
 import { ComplexityCounterBar } from "@/frontend/components/ComplexityCounterBar";
-import { BigOChart } from "@/frontend/components/BigOChart";
-import { PredictMode } from "@/frontend/components/PredictMode";
-import { CommandPalette } from "@/frontend/components/CommandPalette";
-import { DiffMode } from "@/frontend/components/DiffMode";
-import { RaceMode } from "@/frontend/components/RaceMode";
-import { DailyChallenge } from "@/frontend/components/DailyChallenge";
 import { useScreenRecorder } from "@/frontend/hooks/useScreenRecorder";
 
+const BigOChart = dynamic(() => import("@/frontend/components/BigOChart").then((m) => m.BigOChart), { ssr: false });
+const PredictMode = dynamic(() => import("@/frontend/components/PredictMode").then((m) => m.PredictMode), { ssr: false });
+const CommandPalette = dynamic(() => import("@/frontend/components/CommandPalette").then((m) => m.CommandPalette), { ssr: false });
+const DiffMode = dynamic(() => import("@/frontend/components/DiffMode").then((m) => m.DiffMode), { ssr: false });
+const RaceMode = dynamic(() => import("@/frontend/components/RaceMode").then((m) => m.RaceMode), { ssr: false });
+const DailyChallenge = dynamic(() => import("@/frontend/components/DailyChallenge").then((m) => m.DailyChallenge), { ssr: false });
+
 import { runJsTrace } from "@/frontend/engines/jsEngine";
+import { runPyodideTrace } from "@/frontend/engines/pyodideEngine";
 import { runCppTrace } from "@/frontend/engines/cppEngine";
 import { runJavaTrace } from "@/frontend/engines/javaEngine";
 import { useVisualizerEngine } from "@/frontend/hooks/useVisualizerEngine";
@@ -70,6 +73,8 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
   const engine = useVisualizerEngine();
   const searchParams = useSearchParams();
   const { isRecording, startRecording, stopRecording } = useScreenRecorder();
+  const hasHydratedSessionRef = useRef(false);
+  const pendingAutoRunRef = useRef(false);
 
   // Accumulate console output from all steps up to the current index
   const accumulatedConsoleOutput = useMemo(() => {
@@ -103,7 +108,7 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
         setCurrentLanguage(lang as any);
         setIsStarted(true);
         if (autorun === "1") {
-          setTimeout(() => handleRun(), 500);
+          pendingAutoRunRef.current = true;
         }
       } catch (e) {
         console.error("Failed to decode shared code");
@@ -118,9 +123,13 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
     }
   }, [searchParams]);
 
-  // Restore session from localStorage if no URL params override it
+  // Restore session from localStorage if no URL params override it (skip in embed mode)
   useEffect(() => {
-    if (typeof window !== "undefined" && !searchParams.get("code") && !searchParams.get("start") && !initialCode) {
+    if (isEmbed || typeof window === "undefined") {
+      hasHydratedSessionRef.current = true;
+      return;
+    }
+    if (!searchParams.get("code") && !searchParams.get("start") && !initialCode) {
       const savedState = localStorage.getItem("codetrace_session");
       if (savedState) {
         try {
@@ -131,24 +140,24 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
             if (parsed.currentLanguage) setCurrentLanguage(parsed.currentLanguage);
             if (parsed.selectedExampleId) setSelectedExampleId(parsed.selectedExampleId);
           }
-        } catch(e) {
+        } catch (e) {
           console.error("Failed to parse saved session", e);
         }
       }
     }
-  }, [searchParams, initialCode]);
+    hasHydratedSessionRef.current = true;
+  }, [searchParams, initialCode, isEmbed]);
 
-  // Save session state on every change
+  // Save session state only after initial hydration and never in embed mode
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("codetrace_session", JSON.stringify({
-        isStarted,
-        code,
-        currentLanguage,
-        selectedExampleId
-      }));
-    }
-  }, [isStarted, code, currentLanguage, selectedExampleId]);
+    if (isEmbed || !hasHydratedSessionRef.current || typeof window === "undefined") return;
+    localStorage.setItem("codetrace_session", JSON.stringify({
+      isStarted,
+      code,
+      currentLanguage,
+      selectedExampleId
+    }));
+  }, [isStarted, code, currentLanguage, selectedExampleId, isEmbed]);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -170,19 +179,38 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
     }
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
+    try {
+      // Try DB-backed short URL first (avoids base64 URL length limits for large snippets)
+      const res = await fetch("/api/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, language: currentLanguage }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const shortUrl = `${window.location.origin}${data.path}`;
+        await navigator.clipboard.writeText(shortUrl);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        return;
+      }
+    } catch {
+      // Fall back to base64 query URL below
+    }
+
     try {
       const encodedCode = btoa(encodeURIComponent(code));
       const url = new URL(window.location.href);
       url.searchParams.set("code", encodedCode);
       url.searchParams.set("lang", currentLanguage);
       url.searchParams.set("autorun", "1");
-      
-      navigator.clipboard.writeText(url.toString());
+
+      await navigator.clipboard.writeText(url.toString());
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (e) {
-      console.error("Failed to encode URL");
+    } catch {
+      console.error("Failed to copy share URL");
     }
   };
 
@@ -237,9 +265,20 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
       if (isAiMode) {
         trace = await runAITrace(code);
       } else if (currentLanguage === "python") {
+        // Use local Python trace API when allowed; auto-fallback to browser Pyodide WASM
+        // when server-side exec is disabled (e.g. Vercel serverless) or unreachable.
         trace = await runTraceEngine(code, currentLanguage);
-      } else if (currentLanguage === "javascript" || currentLanguage === "typescript" || currentLanguage === "nosql") {
-        trace = await runJsTrace(code);
+        if (
+          (!trace.steps || trace.steps.length === 0) &&
+          trace.error &&
+          /disabled in production|failed to fetch|network|not found|ENOENT/i.test(trace.error)
+        ) {
+          trace = await runPyodideTrace(code);
+        }
+      } else if (currentLanguage === "javascript" || currentLanguage === "typescript") {
+        trace = await runJsTrace(code, currentLanguage);
+      } else if (currentLanguage === "nosql") {
+        trace = executeNoSql(code);
       } else if (currentLanguage === "cpp" || currentLanguage === "c") {
         trace = await runCppTrace(code);
       } else if (currentLanguage === "java") {
@@ -247,8 +286,8 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
       } else if (currentLanguage === "sql") {
         trace = await executeSql(code);
       } else {
-        // Fallback: use JS engine for any remaining languages
-        trace = await runJsTrace(code);
+        // Use AI trace for languages without a dedicated local/WASM engine (e.g. Go, Rust)
+        trace = await runAITrace(code);
       }
       
       const errorMsgStr = trace.error || null;
@@ -272,6 +311,15 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
       setIsRunning(false);
     }
   }
+
+  // Trigger autorun once URL-decoded code and language are committed to state
+  useEffect(() => {
+    if (pendingAutoRunRef.current && isStarted && code) {
+      pendingAutoRunRef.current = false;
+      handleRun();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStarted, code, currentLanguage]);
 
   async function handleRunTests() {
     setIsTestingRunning(true);
@@ -365,7 +413,7 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
   }
 
   return (
-    <main className="flex lg:h-screen min-h-screen flex-col text-white/90 relative">
+    <main className="flex lg:h-screen min-h-screen w-full max-w-full overflow-x-hidden flex-col text-white/90 relative">
       <AppHeader
         isEmbed={isEmbed}
         selectedExampleId={selectedExampleId}
@@ -380,8 +428,10 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
           setSelectedExampleId(id);
           setCurrentLanguage(lang as any);
           setCode(newCode);
-          if (errorMsg) setErrorMsg(null);
-          if (errorLine) setErrorLine(null);
+          setIsRunning(false);
+          setErrorMsg(null);
+          setErrorLine(null);
+          engine.setSteps([]);
         }}
         onRun={handleRun}
         onLoadWorkspaces={loadWorkspaces}
@@ -411,10 +461,10 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
       )}
 
       {engine.steps.length > 0 && (
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 relative z-10 w-full mb-4">
-          <div className="flex-1 bg-[#010409]/60 backdrop-blur-xl rounded-xl border border-white/10 px-4 min-h-[42px] shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] text-[12px] text-white/90 font-medium relative flex flex-col justify-center w-full">
-            <div className="flex justify-between items-center gap-4 py-1.5">
-              <div className="flex-1 truncate">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2 lg:gap-3 relative z-10 w-full max-w-full px-2 sm:px-3 py-1.5">
+          <div className="flex-1 min-w-0 bg-[#010409]/60 backdrop-blur-xl rounded-xl border border-white/10 px-3 sm:px-4 min-h-[40px] shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] text-[12px] text-white/90 font-medium relative flex flex-col justify-center w-full">
+            <div className="flex justify-between items-center gap-3 py-1.5 min-w-0">
+              <div className="flex-1 min-w-0 truncate">
                 {engine.currentStep ? (engine.currentStep.explanation?.[uiLanguage] || engine.currentStep.explanation?.en || "Executing step...") : "Run your code to start stepping through it."}
               </div>
               {engine.currentStep && (
@@ -448,7 +498,7 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
             </AnimatePresence>
           </div>
           
-          <div className="flex items-center gap-3 w-full lg:w-auto overflow-x-auto pb-2 lg:pb-0">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full lg:w-auto min-w-0">
             <ComplexityCounterBar 
               counters={engine.currentStep && 'counters' in engine.currentStep ? engine.currentStep.counters : undefined} 
               history={engine.steps.slice(0, engine.currentIndex + 1).map((s: any) => 'counters' in s ? s.counters : undefined).filter(Boolean) as any}

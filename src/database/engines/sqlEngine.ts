@@ -34,13 +34,13 @@ export function executeSql(code: string): Promise<DatabaseTrace> {
               },
               affectedTables: Object.keys(s.schema).map(tableName => ({
                 name: tableName,
-                columns: [], // We could extract columns from schema or first row
+                columns: s.columns?.[tableName] || (s.tables[tableName]?.[0] ? Object.keys(s.tables[tableName][0]) : []),
                 rows: s.tables[tableName] || [],
                 indexes: s.indexes ? s.indexes[tableName] || [] : [],
                 foreignKeys: s.foreignKeys ? s.foreignKeys[tableName] || [] : []
               })),
               queryPlan: s.queryPlan || "No query plan available.",
-              rowsAffected: 0, // mock
+              rowsAffected: typeof s.rowsAffected === "number" ? s.rowsAffected : 0,
               mode: "live"
             }))
           });
@@ -50,7 +50,16 @@ export function executeSql(code: string): Promise<DatabaseTrace> {
       }
     };
 
+    const onError = (event: ErrorEvent) => {
+      sqlWorker?.removeEventListener("message", onMessage);
+      sqlWorker?.removeEventListener("error", onError);
+      sqlWorker?.terminate();
+      sqlWorker = null;
+      reject(new Error(event.message || "Failed to load SQL Web Worker."));
+    };
+
     sqlWorker.addEventListener("message", onMessage);
+    sqlWorker.addEventListener("error", onError);
     sqlWorker.postMessage({ code, requestId });
   });
 }

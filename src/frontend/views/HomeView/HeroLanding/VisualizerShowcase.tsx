@@ -132,37 +132,41 @@ const MiniBar = ({ value, maxValue, state }: { value: number; maxValue: number; 
   );
 };
 
-const MiniStackFrame = ({ frame, isActive }: { frame: any; isActive: boolean }) => (
-  <motion.div
-    initial={{ opacity: 0, x: -10 }}
-    animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -10 }}
-    className={`rounded-lg border overflow-hidden text-[10px] font-mono ${
-      isActive
-        ? "border-blue-500/40 bg-blue-500/[0.06] shadow-[0_0_10px_rgba(59,130,246,0.15)]"
-        : "border-white/10 bg-white/[0.02] opacity-60"
-    }`}
-  >
-    <div className={`px-2 py-1 border-b flex items-center gap-1.5 ${
-      isActive ? "bg-blue-500/10 border-blue-500/20 text-blue-400" : "bg-white/[0.03] border-white/5 text-white/50"
-    }`}>
-      {isActive && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />}
-      {frame.name}{frame.name !== "Global" && <span className="text-white/30">()</span>}
-    </div>
-    <div className="px-2 py-1 space-y-0.5">
-      {frame.variables.map((v: any) => (
-        <div key={v.name} className="flex items-center justify-between gap-2">
-          <span className="text-white/50">{v.name}</span>
-          {v.isReference ? (
-            <span className="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]" />
-          ) : (
-            <span className="text-white/80">{v.value}</span>
-          )}
-        </div>
-      ))}
-    </div>
-  </motion.div>
+const MiniStackFrame = React.forwardRef<HTMLDivElement, { frame: any; isActive: boolean }>(
+  ({ frame, isActive }, ref) => (
+    <motion.div
+      ref={ref}
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -10 }}
+      className={`rounded-lg border overflow-hidden text-[10px] font-mono ${
+        isActive
+          ? "border-blue-500/40 bg-blue-500/[0.06] shadow-[0_0_10px_rgba(59,130,246,0.15)]"
+          : "border-white/10 bg-white/[0.02] opacity-60"
+      }`}
+    >
+      <div className={`px-2 py-1 border-b flex items-center gap-1.5 ${
+        isActive ? "bg-blue-500/10 border-blue-500/20 text-blue-400" : "bg-white/[0.03] border-white/5 text-white/50"
+      }`}>
+        {isActive && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />}
+        {frame.name}{frame.name !== "Global" && <span className="text-white/30">()</span>}
+      </div>
+      <div className="px-2 py-1 space-y-0.5">
+        {frame.variables.map((v: any) => (
+          <div key={v.name} className="flex items-center justify-between gap-2">
+            <span className="text-white/50">{v.name}</span>
+            {v.isReference ? (
+              <span className="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]" />
+            ) : (
+              <span className="text-white/80">{v.value}</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  )
 );
+MiniStackFrame.displayName = "MiniStackFrame";
 
 const MiniHeapObject = ({ obj }: { obj: any }) => (
   <motion.div

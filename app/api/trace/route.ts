@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server";
-import { ExecutionStep } from "@/frontend/types";
 import fs from "fs";
 import path from "path";
+import {
+  checkPythonSafety,
+  cleanupSessionDir,
+  createSessionDir,
+  getSafeChildEnv,
+  isLocalExecAllowed,
+  runFileAsync,
+} from "@/backend/lib/sandbox";
+
+const MAX_CODE_LENGTH = 50000;
+const PYTHON_TIMEOUT_MS = 5000;
 
 // Read the python_tracer.py script (ensure it exists at this path during runtime)
 // Since this is a Next.js API route, it's safer to just hardcode or bundle the tracer.
@@ -12,6 +22,8 @@ import json
 import io
 
 class CodeTracer:
+    MAX_STEPS = 1000
+
     def __init__(self, source_lines):
         self.trace_data = []
         self.output_buffer = io.StringIO()
@@ -53,6 +65,8 @@ class CodeTracer:
             return self.trace_calls
 
         if event in ["line", "call", "return"]:
+            if len(self.trace_data) >= self.MAX_STEPS:
+                raise RuntimeError(f"Execution exceeded maximum step limit ({self.MAX_STEPS}).")
             current_heap = {}
             stack_frames = []
             curr = frame
@@ -175,41 +189,53 @@ if __name__ == "__main__":
 `;
 
 export async function POST(req: Request) {
+  let sessionDir = "";
   try {
+    if (!isLocalExecAllowed()) {
+      return NextResponse.json(
+        { error: "Local Python execution is disabled in production without a sandbox." },
+        { status: 403 }
+      );
+    }
+
     const { code, language } = await req.json();
 
-    if (!code || !language) {
+    if (!code || typeof code !== "string" || !language || typeof language !== "string") {
       return NextResponse.json({ error: "Missing code or language" }, { status: 400 });
+    }
+
+    if (code.length > MAX_CODE_LENGTH) {
+      return NextResponse.json({ error: "Code too long (max 50KB)" }, { status: 400 });
     }
 
     if (language.toLowerCase() !== "python") {
       return NextResponse.json({ error: "Real Trace Engine currently only supports Python." }, { status: 400 });
     }
 
-    const fs = require('fs');
-    const path = require('path');
-    const { exec } = require('child_process');
-    const util = require('util');
-    const execPromise = util.promisify(exec);
-
-    // Save tracer and user code to temp files
-    const tempDir = path.join(process.cwd(), '.temp_trace');
-    if (!fs.existsSync(tempDir)) {
-      fs.mkdirSync(tempDir);
+    const safetyError = checkPythonSafety(code);
+    if (safetyError) {
+      return NextResponse.json({ error: safetyError }, { status: 403 });
     }
 
-    const tracerPath = path.join(tempDir, 'tracer.py');
-    const mainPath = path.join(tempDir, 'main.py');
+    // Save tracer and user code to an isolated per-request temp directory
+    sessionDir = createSessionDir();
+    const tracerPath = path.join(sessionDir, "tracer.py");
+    const mainPath = path.join(sessionDir, "main.py");
 
-    fs.writeFileSync(tracerPath, TRACER_SCRIPT);
-    fs.writeFileSync(mainPath, code);
+    fs.writeFileSync(tracerPath, TRACER_SCRIPT, "utf-8");
+    fs.writeFileSync(mainPath, code, "utf-8");
 
-    // Execute the tracer script
+    // Execute the tracer script asynchronously without a shell and with stripped env
     try {
-      const { stdout, stderr } = await execPromise(`python ${tracerPath}`, { cwd: tempDir, timeout: 5000 });
-      
+      const { stdout, stderr } = await runFileAsync("python", [tracerPath], {
+        cwd: sessionDir,
+        timeout: PYTHON_TIMEOUT_MS,
+        maxBuffer: 5 * 1024 * 1024,
+        env: getSafeChildEnv(),
+      });
+
       if (stderr && !stdout) {
-         return NextResponse.json({ error: stderr }, { status: 500 });
+        return NextResponse.json({ error: stderr }, { status: 500 });
       }
 
       const rawOutput = stdout.trim();
@@ -223,8 +249,8 @@ export async function POST(req: Request) {
             traceSteps = JSON.parse(jsonStr);
         }
 
-        // HYBRID ENGINE: Enhance trace with AI explanations if API key is present
-        const API_KEY = process.env.GROQ_API_KEY || process.env.GEMINI_API_KEY || "";
+        // HYBRID ENGINE: Enhance trace with AI explanations if GROQ_API_KEY is present
+        const API_KEY = process.env.GROQ_API_KEY || "";
         if (API_KEY && traceSteps.length > 0) {
             try {
                 const { default: Groq } = await import("groq-sdk");
@@ -246,13 +272,13 @@ Output ONLY valid JSON. No markdown, no reasoning.`;
 
                 const completion = await groq.chat.completions.create({
                     messages: [{ role: "user", content: prompt }],
-                    model: "qwen/qwen3.6-27b",
+                    model: process.env.GROQ_MODEL || "qwen/qwen3.6-27b",
                     temperature: 0,
                 });
 
                 let aiText = completion.choices[0]?.message?.content || "";
                 if (aiText.includes("</think>")) aiText = aiText.split("</think>")[1].trim();
-                if (aiText.startsWith('\`\`\`')) aiText = aiText.replace(/^\s*```[a-z]*\n/i, "").replace(/```\s*$/i, "").trim();
+                if (aiText.startsWith("```")) aiText = aiText.replace(/^\s*```[a-z]*\n/i, "").replace(/```\s*$/i, "").trim();
 
                 const aiExplanations = JSON.parse(aiText);
                 
@@ -276,18 +302,12 @@ Output ONLY valid JSON. No markdown, no reasoning.`;
       }
 
     } catch (execError: any) {
-       return NextResponse.json({ error: execError.message || "Execution failed", rawOutput: execError.stdout }, { status: 500 });
-    } finally {
-       try {
-         if (fs.existsSync(tracerPath)) fs.unlinkSync(tracerPath);
-         if (fs.existsSync(mainPath)) fs.unlinkSync(mainPath);
-       } catch (cleanupErr) {
-         console.error("Cleanup error:", cleanupErr);
-       }
+      return NextResponse.json({ error: execError.message || "Execution failed", rawOutput: execError.stdout }, { status: 500 });
     }
-
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });
+  } finally {
+    cleanupSessionDir(sessionDir);
   }
 }
 

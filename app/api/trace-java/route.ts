@@ -1,14 +1,19 @@
 import { NextResponse } from "next/server";
-import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
-import crypto from "crypto";
+import {
+  checkJavaSafety,
+  cleanupSessionDir,
+  createSessionDir,
+  getSafeChildEnv,
+  isLocalExecAllowed,
+  runFileAsync,
+} from "@/backend/lib/sandbox";
 
 // ─── Configuration ───
 const JAVAC_PATH = "javac";
 const JAVA_PATH = "java";
-const TEMP_DIR = path.join(process.cwd(), ".temp_trace");
-const JAVA_TIMEOUT = 30000; // 30 seconds (JVM startup is slow)
+const JAVA_TIMEOUT = 15000; // 15 seconds
 
 // ─── Types ───
 interface TraceVariable {
@@ -416,10 +421,16 @@ function detectRecursiveMethods(code: string): Set<string> {
 // ─── Main API Route ───
 
 export async function POST(req: Request) {
-  const sessionId = crypto.randomBytes(8).toString("hex");
-  const sessionDir = path.join(TEMP_DIR, sessionId);
+  let sessionDir = "";
 
   try {
+    if (!isLocalExecAllowed()) {
+      return NextResponse.json(
+        { ok: false, error: "Local Java execution is disabled in production without a sandbox." },
+        { status: 403 }
+      );
+    }
+
     const { code } = await req.json();
 
     if (!code || typeof code !== "string") {
@@ -430,12 +441,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Code too long (max 50KB)" }, { status: 400 });
     }
 
-    // Create session directory
-    fs.mkdirSync(sessionDir, { recursive: true });
+    const safetyError = checkJavaSafety(code);
+    if (safetyError) {
+      return NextResponse.json({ ok: false, error: safetyError }, { status: 403 });
+    }
 
-    // Extract class name from source
+    // Create isolated session directory
+    sessionDir = createSessionDir();
+
+    // Extract and strictly validate class name from source
     const classMatch = code.match(/public\s+class\s+(\w+)/);
     const className = classMatch ? classMatch[1] : "Main";
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(className) || className === "__Tracer") {
+      return NextResponse.json({ ok: false, error: "Invalid public class name." }, { status: 400 });
+    }
 
     // Instrument the source code
     const { instrumentedCode } = instrumentJavaSource(code);
@@ -454,16 +473,19 @@ export async function POST(req: Request) {
     const tracerSrcPath = path.join(sessionDir, "__Tracer.java");
 
     fs.writeFileSync(userSrcPath, finalInstrumented, "utf-8");
-    fs.writeFileSync(tracerSrcPath, generateTracerWrapper(code, className, sessionId), "utf-8");
+    fs.writeFileSync(tracerSrcPath, generateTracerWrapper(code, className, path.basename(sessionDir)), "utf-8");
 
-    // 1. Compile both files
+    const safeEnv = getSafeChildEnv();
+
+    // 1. Compile both files asynchronously (no event-loop blocking, no shell)
     try {
-      execSync(`"${JAVAC_PATH}" -g "${className}.java" "__Tracer.java" 2>&1`, {
+      await runFileAsync(JAVAC_PATH, ["-g", `${className}.java`, "__Tracer.java"], {
         timeout: 15000,
         cwd: sessionDir,
+        env: safeEnv,
       });
     } catch (compileError: any) {
-      const stderr = compileError.stdout?.toString() || compileError.stderr?.toString() || compileError.message;
+      const stderr = compileError.stderr || compileError.stdout || compileError.message || "Unknown compilation error";
       // Try to give a clean error by showing original line numbers
       const cleanError = stderr
         .replace(new RegExp(className + "\\.java", "g"), "code.java")
@@ -474,24 +496,22 @@ export async function POST(req: Request) {
       }, { status: 400 });
     }
 
-    // 2. Run the compiled program
+    // 2. Run the compiled program asynchronously with stripped env
     // stdout = trace data (===STEP=== lines), stderr = user's System.out (redirected)
     let javaOutput: string;
-    let userConsoleOutput: string = "";
+    let userConsoleOutput = "";
     try {
-      const result = execSync(
-        `"${JAVA_PATH}" -cp "${sessionDir}" ${className}`,
-        {
-          timeout: JAVA_TIMEOUT,
-          cwd: sessionDir,
-          maxBuffer: 10 * 1024 * 1024,
-          stdio: ['pipe', 'pipe', 'pipe'],
-        }
-      );
-      javaOutput = result.toString();
+      const result = await runFileAsync(JAVA_PATH, ["-Xmx128m", "-cp", sessionDir, className], {
+        timeout: JAVA_TIMEOUT,
+        cwd: sessionDir,
+        maxBuffer: 10 * 1024 * 1024,
+        env: safeEnv,
+      });
+      javaOutput = result.stdout;
+      userConsoleOutput = result.stderr;
     } catch (runError: any) {
-      const stdout = runError.stdout?.toString() || "";
-      const stderr = runError.stderr?.toString() || "";
+      const stdout = runError.stdout || "";
+      const stderr = runError.stderr || "";
       userConsoleOutput = stderr;
       if (stdout.includes("===STEP===")) {
         javaOutput = stdout;
@@ -531,13 +551,6 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   } finally {
-    // Cleanup
-    try {
-      if (fs.existsSync(sessionDir)) {
-        fs.rmSync(sessionDir, { recursive: true, force: true });
-      }
-    } catch {
-      // Ignore cleanup errors
-    }
+    cleanupSessionDir(sessionDir);
   }
 }

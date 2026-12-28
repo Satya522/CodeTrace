@@ -61,7 +61,7 @@ export function LanguageSelector({
       <motion.button
         whileTap={{ scale: 0.98 }}
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center h-10 gap-2 rounded-full border border-white/10 bg-[#010409]/60 px-4 text-[13px] font-semibold text-white/90 shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl transition-all duration-200 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
+        className="flex items-center h-9 sm:h-10 gap-1.5 sm:gap-2 rounded-full border border-white/10 bg-[#010409]/60 px-3 sm:px-4 text-[12px] sm:text-[13px] font-semibold whitespace-nowrap text-white/90 shadow-[0_4px_20px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-xl transition-all duration-200 hover:bg-white/[0.08] hover:border-white/20 hover:text-white"
       >
         {currentExample?.id && LanguageIcons[currentExample.id] && (
           React.createElement(LanguageIcons[currentExample.id], { 

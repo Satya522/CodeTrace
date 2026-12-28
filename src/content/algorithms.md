@@ -7,9 +7,9 @@
 
 ---
 
-# Algorithms & Database Patterns — Complete Reference
+## Algorithms & Database Patterns — Complete Reference
 
-A working reference of the most important DSA algorithms (Python) plus MongoDB and PostgreSQL patterns, with clean, runnable code for each.
+A working reference of the most important DSA algorithms (Java, plus Python, JavaScript, TypeScript, C++ sections) along with MySQL, PostgreSQL, Redis, and MongoDB patterns.
 
 ## Table of Contents
 
@@ -98,7 +98,7 @@ A working reference of the most important DSA algorithms (Python) plus MongoDB a
 ---
 
 
-# Part 1 — Data Structures & Algorithms
+## Part 1 — Data Structures & Algorithms
 
 All code below is Java, dependency-free, and can be run as-is.
 
@@ -2115,7 +2115,7 @@ public class ClimbingStairs {
 }
 ```
 
-# Part 2 — MongoDB
+## Part 2 — MongoDB
 
 ## 17. MongoDB: CRUD & Query Basics
 
@@ -2346,7 +2346,7 @@ db.counters.findOneAndUpdate(
 
 ---
 
-# Part 3 — MySQL
+## Part 3 — MySQL
 
 ## 22. MySQL: Joins & Basics
 
@@ -2526,7 +2526,7 @@ GROUP BY d.department_name;
 SELECT * FROM department_summary WHERE total_employees > 10;
 ```
 
-# Part 4 — PostgreSQL
+## Part 4 — PostgreSQL
 
 ## 27. PostgreSQL: Joins
 
@@ -2768,7 +2768,7 @@ LIMIT 10;
 
 ---
 
-# Part 5 — Redis
+## Part 5 — Redis
 
 ## 33. Redis: Core Data Structures
 
@@ -2868,7 +2868,7 @@ def is_rate_limited(user_id, limit=100, window=60):
     return False
 ```
 
-# Part 6 — Core Language Concepts (Python)
+## Part 6 — Core Language Concepts (Python)
 
 ## 35. Generators & Iterators
 
@@ -3058,7 +3058,7 @@ with Pool(4) as pool:
     results = pool.map(heavy_computation, [10**6, 10**6, 10**6, 10**6])
 ```
 
-# Part 7 — Core Language Concepts (JavaScript)
+## Part 7 — Core Language Concepts (JavaScript)
 
 ## 39. Closures & Scope
 
@@ -3237,7 +3237,7 @@ console.log(dog.speak()); // Inherited
 console.log(dog.bark());  // Own method
 ```
 
-# Part 8 — Core Language Concepts (TypeScript)
+## Part 8 — Core Language Concepts (TypeScript)
 
 ## 45. TypeScript: Types & Interfaces
 
@@ -3354,7 +3354,7 @@ type T1 = Extract<"a" | "b" | "c", "a" | "f">;  // "a"
 type T2 = Exclude<"a" | "b" | "c", "a">;         // "b" | "c"
 ```
 
-# Part 9 — Core Language Concepts (C++)
+## Part 9 — Core Language Concepts (C++)
 
 ## 47. STL Basics (Vectors, Maps, Sets)
 
@@ -3418,7 +3418,7 @@ void memoryExample() {
 
 ---
 
-# Part 10 — Core Language Concepts (Java)
+## Part 10 — Core Language Concepts (Java)
 
 ## 50. OOPs (Inheritance, Polymorphism)
 

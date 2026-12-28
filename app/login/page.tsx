@@ -11,6 +11,7 @@ import Link from "next/link";
 const inter = Inter({ subsets: ["latin"] });
 
 export default function LoginPage() {
+  const [mode, setMode] = useState<"signin" | "register">("signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -19,8 +20,14 @@ export default function LoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username || !password) {
+    const trimmedUsername = username.trim();
+    if (!trimmedUsername || !password) {
       setError("Please fill in all fields.");
+      return;
+    }
+
+    if (mode === "register" && password.length < 8) {
+      setError("Password must be at least 8 characters.");
       return;
     }
 
@@ -28,8 +35,21 @@ export default function LoginPage() {
     setError("");
 
     try {
+      if (mode === "register") {
+        const regRes = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: trimmedUsername, password }),
+        });
+        const regData = await regRes.json().catch(() => ({}));
+        if (!regRes.ok) {
+          setError(regData?.error || "Failed to create account.");
+          return;
+        }
+      }
+
       const res = await signIn("credentials", {
-        username,
+        username: trimmedUsername,
         password,
         redirect: false,
       });
@@ -39,7 +59,7 @@ export default function LoginPage() {
       } else {
         router.push("/");
       }
-    } catch (err: any) {
+    } catch {
       setError("An unexpected error occurred.");
     } finally {
       setIsLoading(false);
@@ -75,8 +95,14 @@ export default function LoginPage() {
               </svg>
             </div>
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight mb-2">Welcome to CodeTrace</h1>
-          <p className="text-sm text-white/50">Enter your credentials to continue. If the account doesn't exist, we'll create it for you.</p>
+          <h1 className="text-2xl font-bold tracking-tight mb-2">
+            {mode === "signin" ? "Welcome back" : "Create your account"}
+          </h1>
+          <p className="text-sm text-white/50">
+            {mode === "signin"
+              ? "Sign in with your CodeTrace credentials to continue."
+              : "Choose a username and a password (min 8 characters)."}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -116,11 +142,25 @@ export default function LoginPage() {
               <Loader2 size={16} className="animate-spin" />
             ) : (
               <>
-                Continue <ArrowRight size={16} />
+                {mode === "signin" ? "Sign In" : "Create Account"} <ArrowRight size={16} />
               </>
             )}
           </button>
         </form>
+
+        <div className="mt-6 text-center text-xs text-white/50">
+          {mode === "signin" ? "Don't have an account? " : "Already have an account? "}
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "signin" ? "register" : "signin");
+              setError("");
+            }}
+            className="text-cyan-400 hover:text-cyan-300 font-semibold transition-colors"
+          >
+            {mode === "signin" ? "Create one" : "Sign in"}
+          </button>
+        </div>
       </motion.div>
     </div>
   );

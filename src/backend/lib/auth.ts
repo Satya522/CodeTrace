@@ -1,6 +1,15 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "./prisma";
+import { verifyPassword } from "./password";
+
+function getNextAuthSecret(): string | undefined {
+  const secret = process.env.NEXTAUTH_SECRET;
+  if (!secret && process.env.NODE_ENV === "production") {
+    throw new Error("NEXTAUTH_SECRET environment variable must be set in production.");
+  }
+  return secret;
+}
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -8,24 +17,21 @@ export const authOptions: NextAuthOptions = {
       name: "Account",
       credentials: {
         username: { label: "Username", type: "text", placeholder: "johndoe" },
-        password: { label: "Password", type: "password" }
+        password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        if (!credentials?.username || !credentials?.password) return null;
-        
-        let user = await prisma.user.findUnique({ where: { username: credentials.username } });
-        if (!user) {
-          user = await prisma.user.create({
-            data: { username: credentials.username, password: credentials.password }
-          });
-        } else {
-          if (user.password !== credentials.password) {
-            throw new Error("Invalid password");
-          }
+        const username = credentials?.username?.trim();
+        const password = credentials?.password;
+        if (!username || !password) return null;
+
+        const user = await prisma.user.findUnique({ where: { username } });
+        if (!user || !verifyPassword(password, user.password)) {
+          throw new Error("Invalid username or password");
         }
+
         return { id: user.id, name: user.username };
-      }
-    })
+      },
+    }),
   ],
   session: {
     strategy: "jwt",
@@ -39,13 +45,13 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id;
+        (session.user as { id?: string }).id = token.id as string | undefined;
       }
       return session;
-    }
+    },
   },
   pages: {
-    signIn: '/login',
+    signIn: "/login",
   },
-  secret: process.env.NEXTAUTH_SECRET || "codetrace-secret-key-123456789"
+  secret: getNextAuthSecret(),
 };

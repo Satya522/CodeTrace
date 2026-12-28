@@ -1,16 +1,14 @@
-const CACHE_NAME = "codetrace-wasm-cache-v1";
+const CACHE_NAME = "codetrace-wasm-cache-v2";
 
 const WASM_URLS = [
   "/sql-wasm.wasm",
-  "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.asm.wasm",
-  "https://cdn.jsdelivr.net/pyodide/v0.25.0/full/pyodide.asm.js"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(WASM_URLS).catch(err => {
-        console.warn("Service Worker: Failed to pre-cache some assets", err);
+      return cache.addAll(WASM_URLS).catch((err) => {
+        console.warn("Service Worker: Failed to pre-cache assets", err);
       });
     })
   );
@@ -35,12 +33,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
 
-  // Cache WASM files and Pyodide core assets
-  if (
-    requestUrl.pathname.endsWith(".wasm") ||
-    requestUrl.href.includes("cdn.jsdelivr.net/pyodide") ||
-    requestUrl.pathname.endsWith("sql-wasm.wasm")
-  ) {
+  if (requestUrl.pathname.endsWith(".wasm")) {
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         if (cachedResponse) {
@@ -48,7 +41,11 @@ self.addEventListener("fetch", (event) => {
         }
 
         return fetch(event.request).then((networkResponse) => {
-          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== "basic" && networkResponse.type !== "cors") {
+          if (
+            !networkResponse ||
+            networkResponse.status !== 200 ||
+            (networkResponse.type !== "basic" && networkResponse.type !== "cors")
+          ) {
             return networkResponse;
           }
 

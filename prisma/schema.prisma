@@ -9,7 +9,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  url      = env("DATABASE_URL")
 }
 
 model User {
@@ -39,4 +39,11 @@ model Challenge {
   language      String
   date          DateTime @unique
   createdAt     DateTime @default(now())
+}
+
+model SharedSnippet {
+  id        String   @id @default(cuid())
+  code      String
+  language  String
+  createdAt DateTime @default(now())
 }
