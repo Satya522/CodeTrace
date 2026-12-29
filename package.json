@@ -14,8 +14,6 @@
     "@google/generative-ai": "^0.24.1",
     "@monaco-editor/react": "^4.7.0",
     "@prisma/client": "^5.22.0",
-    "@react-three/drei": "^9.122.0",
-    "@react-three/fiber": "^8.18.0",
     "@tailwindcss/typography": "^0.5.20",
     "@types/acorn": "^4.0.6",
     "@xyflow/react": "^12.11.3",
@@ -34,14 +32,12 @@
     "rehype-raw": "^7.0.0",
     "remark-gfm": "^4.0.1",
     "sql.js": "^1.14.1",
-    "sucrase": "^3.35.1",
-    "three": "^0.185.1"
+    "sucrase": "^3.35.1"
   },
   "devDependencies": {
     "@types/node": "^20.14.9",
     "@types/react": "^18.3.3",
     "@types/sql.js": "^1.4.11",
-    "@types/three": "^0.185.4",
     "autoprefixer": "^10.4.19",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.35",
