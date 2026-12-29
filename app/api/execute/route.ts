@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import { checkRateLimit, getClientIp } from "@/backend/lib/rateLimit";
+
+const EXECUTE_LIMIT = 20;
+const WINDOW_MS = 60_000;
 
 // Free, no-API-key Wandbox compilers (replaces public Piston API, which went whitelist-only Feb 2026).
 const WANDBOX_COMPILER_MAP: Record<string, string> = {
@@ -23,6 +27,14 @@ function prepareCodeForWandbox(language: string, code: string): string {
 
 export async function POST(req: Request) {
   try {
+    const rate = checkRateLimit("execute", getClientIp(req), EXECUTE_LIMIT, WINDOW_MS);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Rate limit exceeded. Try again in ${rate.retryAfterSeconds}s.` },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const language = typeof body?.language === "string" ? body.language.trim().toLowerCase() : "";
     const code = typeof body?.code === "string" ? body.code : "";

@@ -1,8 +1,20 @@
 import { NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { checkRateLimit, getClientIp } from "@/backend/lib/rateLimit";
+
+const AI_TRACE_LIMIT = 10;
+const WINDOW_MS = 60_000;
 
 export async function POST(req: Request) {
   try {
+    const rate = checkRateLimit("ai-trace", getClientIp(req), AI_TRACE_LIMIT, WINDOW_MS);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { ok: false, error: `Rate limit exceeded. Try again in ${rate.retryAfterSeconds}s.` },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(

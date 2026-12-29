@@ -73,7 +73,7 @@
 > Watch the Call Stack manage lexical environments in real time while the Heap allocates objects, draws reference pointers, and maps circular dependencies as force-directed graphs.
 
 ### 🌐 Multi-Language Core
-> One unified execution tracer across Python, JavaScript, TypeScript, Java, C++, and SQL — consistent visualization semantics no matter which runtime is underneath.
+> Trace **JavaScript**, **TypeScript**, **Python** (Pyodide WASM), **SQL (SQLite)**, and **MongoDB** step-by-step right in the browser, plus compile & run **Java**, **C++**, and **C** on hosted deployments via **Wandbox** (and run full local tracing when self-hosted).
 
 ### 🏁 Algorithm Race Mode
 > Pit two algorithms head-to-head — QuickSort vs. BubbleSort — and watch array mutations, comparisons, and operation counts race side-by-side in real time.
@@ -113,7 +113,7 @@ CodeTrace/
 │   ├── database/           # SQL (sql.js), NoSQL parser & Web Workers
 │   ├── frontend/           # Components, engines (JS/TS, Pyodide, C++, Java), views
 │   └── content/            # Markdown content & 52-section library
-├── prisma/                 # Database schema (SQLite locally, Postgres in prod)
+├── prisma/                 # Database schema (PostgreSQL / Supabase)
 ├── public/                 # Static assets & PWA files
 ├── DEPLOY.md               # Free-tier deployment guide (Vercel + Supabase/Neon)
 ├── CONTRIBUTING.md         # Contribution guidelines
@@ -181,7 +181,7 @@ npm install
 # 3. Configure environment variables
 cp .env.example .env
 
-# 4. Run database schema push (local SQLite)
+# 4. Push database schema (PostgreSQL / Supabase)
 npx prisma db push
 
 # 5. Launch the dev server
@@ -203,11 +203,13 @@ Populate `.env` with the following to unlock full functionality:
 
 | Variable | Required For |
 |----------|--------------|
-| `DATABASE_URL` | Prisma connection string (SQLite locally, Postgres in production) |
-| `NEXTAUTH_URL` | Base URL for NextAuth callbacks (e.g. `http://localhost:3000`) |
+| `DATABASE_URL` | Prisma pooled PostgreSQL connection string (Supabase / Neon) |
+| `DIRECT_URL` | Prisma direct PostgreSQL connection string (for `db push` / migrations) |
+| `NEXTAUTH_URL` | Base URL for NextAuth callbacks (e.g. `https://trycodetrace.vercel.app`) |
 | `NEXTAUTH_SECRET` | Secures JWT/session tokens (required in production) |
-| `GROQ_API_KEY` | AI Mode dry-run tracing & Python step explanations |
-| `GEMINI_API_KEY` | Optional — detailed step-by-step explanations |
+| `GEMINI_API_KEY` | Google Gemini API key for AI Mode (`/api/ai-trace`) and Explain (`/api/ai-explain`) |
+| `GEMINI_MODEL` | Optional Gemini model override (defaults to `gemini-flash-lite-latest` / `gemini-2.5-flash`) |
+| `GROQ_API_KEY` | Optional — legacy Python hybrid trace enhancement when self-hosted |
 
 <br/>
 <br/>
@@ -222,9 +224,9 @@ Populate `.env` with the following to unlock full functionality:
 | **UI & Animation** | Tailwind CSS 3.4, Framer Motion 13, Glassmorphism design system |
 | **Code Editor** | Monaco Editor — the VS Code engine, in-browser |
 | **AI Engine** | Google Gemini API |
-| **Database** | Prisma ORM + SQLite |
+| **Database** | Prisma ORM + PostgreSQL (Supabase) |
 | **Visualization** | Custom Canvas API, React Flow (force-directed memory maps) |
-| **Execution Core** | Deterministic AST-tracing sandbox |
+| **Execution Core** | In-browser JS/TS Web Worker (`acorn` + `sucrase`), Pyodide WASM (Python), `sql.js` (SQLite), NoSQL parser, Wandbox API (Java/C++/C & Tests) |
 
 <br/>
 <br/>
