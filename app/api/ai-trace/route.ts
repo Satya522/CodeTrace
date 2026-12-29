@@ -1,27 +1,36 @@
 import { NextResponse } from "next/server";
-import Groq from "groq-sdk";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 export async function POST(req: Request) {
   try {
-    const apiKey = process.env.GROQ_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return NextResponse.json({ ok: false, error: "GROQ_API_KEY is missing in environment variables" }, { status: 500 });
+      return NextResponse.json(
+        { ok: false, error: "GEMINI_API_KEY is missing in environment variables" },
+        { status: 500 }
+      );
     }
-    
-    const groq = new Groq({ apiKey });
-    
-    const { code } = await req.json();
-    
-    if (!code) {
+
+    const body = await req.json().catch(() => null);
+    const code = typeof body?.code === "string" ? body.code : "";
+
+    if (!code.trim()) {
       return NextResponse.json({ ok: false, error: "No code provided" }, { status: 400 });
     }
 
-    const response = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile', // updated from decommissioned model
-      messages: [
-        {
-          role: "system",
-          content: `Act as an expert code debugger. Dry run the provided code step-by-step. Return a JSON object containing a "trace" array, where each object in the array represents a single execution step. The JSON schema for the returned object MUST exactly match:
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const modelName = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+    const model = genAI.getGenerativeModel({
+      model: modelName,
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0,
+      },
+    });
+
+    const prompt = `Act as an expert code debugger. Dry run the provided code step-by-step.
+Return a JSON object containing a "trace" array, where each object represents a single execution step.
+The JSON schema MUST match:
 {
   "trace": [
     {
@@ -33,28 +42,26 @@ export async function POST(req: Request) {
     }
   ]
 }
-Do not include any markdown formatting or extra text outside the JSON object.`
-        },
-        {
-          role: "user",
-          content: code
-        }
-      ],
-      response_format: { type: "json_object" },
-    });
+Return ONLY the raw JSON object, with no markdown fences or extra text.
 
-    const text = response.choices[0]?.message?.content;
+Code:
+${code}`;
+
+    const result = await model.generateContent(prompt);
+    let text = result.response.text().trim();
+    text = text.replace(/^\s*```json\s*/i, "").replace(/```\s*$/i, "").trim();
+
     if (!text) {
-        throw new Error("No response text from Groq");
+      throw new Error("No response text from Gemini");
     }
 
-    // Parse the JSON object and extract the "trace" array
     const jsonResponse = JSON.parse(text);
-    const jsonTrace = jsonResponse.trace || [];
+    const jsonTrace = Array.isArray(jsonResponse?.trace) ? jsonResponse.trace : [];
 
     return NextResponse.json({ ok: true, trace: jsonTrace });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("AI Trace Error:", err);
-    return NextResponse.json({ ok: false, error: err.message || "Failed to generate AI trace" }, { status: 500 });
+    const message = err instanceof Error ? err.message : "Failed to generate AI trace";
+    return NextResponse.json({ ok: false, error: message }, { status: 500 });
   }
 }
