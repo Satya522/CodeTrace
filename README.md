@@ -14,10 +14,11 @@
     A next-generation interactive execution engine that visualizes call stacks, heap memory,<br/>
     and algorithm flows in real-time — bridging the gap between abstract code and physical execution.
   </p>
+  <p>
     <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-050505?style=for-the-badge&logo=nextdotjs&logoColor=00E676" alt="Next.js" /></a>
     <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-050505?style=for-the-badge&logo=typescript&logoColor=00E676" alt="TypeScript" /></a>
     <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind-050505?style=for-the-badge&logo=tailwind-css&logoColor=00E676" alt="Tailwind CSS" /></a>
-    <a href="#"><img src="https://img.shields.io/badge/Vercel-050505?style=for-the-badge&logo=vercel&logoColor=00E676" alt="Vercel" /></a>
+    <a href="https://github.com/Satya522/CodeTrace/actions/workflows/ci.yml"><img src="https://github.com/Satya522/CodeTrace/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   </p>
   
   <p>
@@ -100,29 +101,26 @@ CodeTrace runs on a decoupled, high-performance pipeline so that heavy trace com
 
 ```text
 CodeTrace/
+├── .github/                # CI workflow & issue/PR templates
 ├── app/                    # Next.js 14 App Router — pages, layouts, API routes
 │   ├── algorithms/         # /algorithms route — the 52-section library UI
-│   ├── api/                # Serverless route handlers (trace, AI, auth)
-│   └── (workspace)/        # Main IDE-like execution workspace
+│   ├── api/                # Route handlers (trace, AI, auth, snippets, share)
+│   ├── embed/              # Embeddable visualizer views (live & VS Code)
+│   └── s/[id]/             # Short-URL shared snippet page
 ├── src/
-│   ├── frontend/
-│   │   └── components/     # MemoryBoard, AlgorithmVisualizer, Monaco integration
-│   ├── backend/            # Trace compilers + Gemini AI communication handlers
-│   └── content/            # The 52-section algorithms.md knowledge base
-├── prisma/                 # Database schema definitions (user + session data)
-├── public/                 # Static assets
-│
-├── tracer_v2.py            # Standalone Python execution tracer (AST walker prototype)
-├── fix_code_blocks.py      # Content pipeline utility for the 52-section library
-├── test_api.py             # API route test harness
-├── test_recursion.py       # Tracer test cases for recursive call stacks
-│
+│   ├── __tests__/          # Vitest unit tests
+│   ├── backend/            # Auth, Prisma client, sandbox helpers, AI service
+│   ├── database/           # SQL (sql.js), NoSQL parser & Web Workers
+│   ├── frontend/           # Components, engines (JS/TS, Pyodide, C++, Java), views
+│   └── content/            # Markdown content & 52-section library
+├── prisma/                 # Database schema (SQLite locally, Postgres in prod)
+├── public/                 # Static assets & PWA files
+├── DEPLOY.md               # Free-tier deployment guide (Vercel + Supabase/Neon)
 ├── CONTRIBUTING.md         # Contribution guidelines
+├── vitest.config.ts        # Unit test config
 ├── .env.example            # Environment variable template
 └── README.md
 ```
-
-> `tracer_v2.py`, `fix_code_blocks.py`, and the `test_*.py` scripts are part of the Python-side tracing prototype and content tooling — they sit alongside the Next.js app rather than inside it, since they're used for tracer R&D and library maintenance rather than the runtime itself.
 
 <br/>
 <br/>
@@ -183,11 +181,16 @@ npm install
 # 3. Configure environment variables
 cp .env.example .env
 
-# 4. Launch the dev server
+# 4. Run database schema push (local SQLite)
+npx prisma db push
+
+# 5. Launch the dev server
 npm run dev
 ```
 
-Once running, open `http://localhost:3000` to enter the workspace.
+Once running, open `http://localhost:3000` to enter the workspace. Run unit tests anytime with `npm test`.
+
+For production deployment (Vercel + free Postgres), see [DEPLOY.md](DEPLOY.md).
 
 <br/>
 <br/>
@@ -200,9 +203,11 @@ Populate `.env` with the following to unlock full functionality:
 
 | Variable | Required For |
 |----------|--------------|
-| `GEMINI_API_KEY` | Powers the AI Cognition Layer's real-time logic breakdowns |
-| `NEXTAUTH_SECRET` | Secures user session tokens |
 | `DATABASE_URL` | Prisma connection string (SQLite locally, Postgres in production) |
+| `NEXTAUTH_URL` | Base URL for NextAuth callbacks (e.g. `http://localhost:3000`) |
+| `NEXTAUTH_SECRET` | Secures JWT/session tokens (required in production) |
+| `GROQ_API_KEY` | AI Mode dry-run tracing & Python step explanations |
+| `GEMINI_API_KEY` | Optional — detailed step-by-step explanations |
 
 <br/>
 <br/>

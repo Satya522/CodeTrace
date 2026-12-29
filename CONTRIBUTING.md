@@ -29,9 +29,9 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 ### Pull Requests
 1. Create a feature branch from `master`
-2. Make your changes with clear, descriptive commits
-3. Ensure the app builds without errors (`npm run build`)
-4. Open a PR with a clear description of what changed and why
+2. Make your changes with short, clear commits
+3. Run checks: `npm run lint`, `npm test`, and `npm run build`
+4. Open a PR describing what changed and why
 
 ## 🐛 Reporting Bugs
 
