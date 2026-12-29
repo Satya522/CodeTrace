@@ -256,6 +256,63 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
     return () => window.removeEventListener("keydown", handler);
   }, []);
 
+  async function runWandboxFallback(sourceCode: string, language: string) {
+    const res = await fetch("/api/execute", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ language, code: sourceCode }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return {
+        language,
+        mode: "live" as const,
+        steps: [] as ExecutionStep[],
+        error: data?.error || `Execution service failed (${res.status}).`,
+      };
+    }
+
+    const compileErr = data?.compile?.stderr?.trim() || "";
+    const runStdout = data?.run?.stdout || "";
+    const runStderr = data?.run?.stderr?.trim() || "";
+    const exitCode = Number(data?.run?.code ?? 0);
+    const hasError = Boolean(compileErr || runStderr || exitCode !== 0);
+    const combinedOutput = [runStdout.trimEnd(), compileErr || runStderr].filter(Boolean).join("\n");
+    const langLabel = language === "cpp" ? "C++" : language.charAt(0).toUpperCase() + language.slice(1);
+
+    const step: ExecutionStep = {
+      step: 1,
+      line: 1,
+      explanation: hasError
+        ? {
+            en: `${langLabel} ran via Wandbox with exit code ${exitCode}. Check the console output for compiler or runtime details.`,
+            hi: `${langLabel} कोड Wandbox पर exit code ${exitCode} के साथ चला। विवरण console output में देखें।`,
+          }
+        : {
+            en: `${langLabel} executed via Wandbox (exit code ${exitCode}). Step-by-step memory tracing requires a local/container sandbox, so final program output is shown in the console.`,
+            hi: `${langLabel} कोड Wandbox पर चल गया (exit code ${exitCode})। Step-by-step memory tracing के लिए local/container sandbox चाहिए, इसलिए output console में दिखाया गया है।`,
+          },
+      stack: [],
+      heap: [],
+      systemLog: `Executed via Wandbox (exit code ${exitCode})`,
+      consoleOutput: combinedOutput || `(Program exited with code ${exitCode} and produced no output.)`,
+      counters: { comparisons: 0, swaps: 0, recursiveCalls: 0, arrayAccesses: 0 },
+    };
+
+    return {
+      language,
+      mode: "live" as const,
+      steps: [step],
+      error: compileErr || runStderr || undefined,
+    };
+  }
+
+  function canUseServerLocalExec() {
+    if (process.env.NEXT_PUBLIC_ENABLE_LOCAL_TRACE === "true") return true;
+    if (typeof window === "undefined") return false;
+    return window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+  }
+
   async function handleRun() {
     setIsRunning(true);
     setErrorMsg(null);
@@ -265,24 +322,52 @@ export function CodeTraceApp({ initialCode, initialLang, isEmbed = false }: Code
       if (isAiMode) {
         trace = await runAITrace(code);
       } else if (currentLanguage === "python") {
-        // Use local Python trace API when allowed; auto-fallback to browser Pyodide WASM
-        // when server-side exec is disabled (e.g. Vercel serverless) or unreachable.
-        trace = await runTraceEngine(code, currentLanguage);
-        if (
-          (!trace.steps || trace.steps.length === 0) &&
-          trace.error &&
-          /disabled in production|failed to fetch|network|not found|ENOENT/i.test(trace.error)
-        ) {
+        // Use browser Pyodide WASM directly on hosted deployments to avoid 403 console noise;
+        // try local server tracer first on localhost (or when explicitly enabled).
+        if (!canUseServerLocalExec()) {
           trace = await runPyodideTrace(code);
+        } else {
+          trace = await runTraceEngine(code, currentLanguage);
+          if (
+            (!trace.steps || trace.steps.length === 0) &&
+            trace.error &&
+            /disabled in production|failed to fetch|network|not found|ENOENT/i.test(trace.error)
+          ) {
+            trace = await runPyodideTrace(code);
+          }
         }
       } else if (currentLanguage === "javascript" || currentLanguage === "typescript") {
         trace = await runJsTrace(code, currentLanguage);
       } else if (currentLanguage === "nosql") {
         trace = executeNoSql(code);
       } else if (currentLanguage === "cpp" || currentLanguage === "c") {
-        trace = await runCppTrace(code);
+        if (!canUseServerLocalExec()) {
+          trace = await runWandboxFallback(code, currentLanguage);
+        } else {
+          try {
+            trace = await runCppTrace(code);
+          } catch (err: any) {
+            if (/disabled in production/i.test(err?.message || "")) {
+              trace = await runWandboxFallback(code, currentLanguage);
+            } else {
+              throw err;
+            }
+          }
+        }
       } else if (currentLanguage === "java") {
-        trace = await runJavaTrace(code);
+        if (!canUseServerLocalExec()) {
+          trace = await runWandboxFallback(code, "java");
+        } else {
+          try {
+            trace = await runJavaTrace(code);
+          } catch (err: any) {
+            if (/disabled in production/i.test(err?.message || "")) {
+              trace = await runWandboxFallback(code, "java");
+            } else {
+              throw err;
+            }
+          }
+        }
       } else if (currentLanguage === "sql") {
         trace = await executeSql(code);
       } else {

@@ -78,15 +78,22 @@ export function TestsPanel({ language, testCode, onTestCodeChange, onRunTests, i
         {isRunning && (
           <div className="flex items-center justify-center text-accentBlue/70 mt-10 text-xs gap-2">
             <Loader2 size={16} className="animate-spin" />
-            Executing on Piston Sandbox...
+            Executing code...
           </div>
         )}
 
-        {result && !isRunning && (
+        {result && !isRunning && result.error && (
+          <div className="bg-red-500/10 border border-red-500/20 rounded-md p-3 text-red-400 whitespace-pre-wrap text-xs">
+            <div className="font-bold mb-1 opacity-80">Execution Error:</div>
+            {result.error}
+          </div>
+        )}
+
+        {result && !isRunning && !result.error && (
           <div className="flex flex-col gap-3">
             <div className={`flex items-center gap-2 font-semibold ${result.run?.code === 0 ? "text-accentGreen" : "text-accentYellow"}`}>
               {result.run?.code === 0 ? <CheckCircle size={16} /> : <XCircle size={16} />}
-              Exited with code {result.run?.code || 0}
+              Exited with code {result.run?.code ?? 0}
             </div>
             
             {result.compile?.stderr && (

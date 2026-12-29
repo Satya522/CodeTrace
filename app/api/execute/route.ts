@@ -1,72 +1,85 @@
 import { NextResponse } from "next/server";
 
-const LANGUAGE_VERSIONS: Record<string, string> = {
-  python: "3.10.0",
-  java: "15.0.2",
-  cpp: "10.2.0",
-  c: "10.2.0",
-  javascript: "18.15.0",
-  typescript: "5.0.3",
-  go: "1.16.2",
-  rust: "1.68.2",
-  sql: "3.36.0",
+// Free, no-API-key Wandbox compilers (replaces public Piston API, which went whitelist-only Feb 2026).
+const WANDBOX_COMPILER_MAP: Record<string, string> = {
+  python: "cpython-3.15.2",
+  java: "openjdk-jdk-21+35",
+  cpp: "gcc-13.2.0",
+  c: "gcc-13.2.0-c",
+  javascript: "nodejs-20.17.0",
+  typescript: "typescript-5.6.2",
+  go: "go-1.25.14",
+  rust: "rust-1.98.1",
+  sql: "sqlite-3.46.1",
 };
 
-const PISTON_LANG_MAP: Record<string, string> = {
-  python: "python",
-  java: "java",
-  cpp: "c++",
-  c: "c",
-  javascript: "javascript",
-  typescript: "typescript",
-  go: "go",
-  rust: "rust",
-  sql: "sqlite3",
-};
+function prepareCodeForWandbox(language: string, code: string): string {
+  // Wandbox compiles Java into `prog.java`, so `public class Main` fails unless non-public.
+  if (language === "java") {
+    return code.replace(/\bpublic\s+class\s+(\w+)/, "class $1");
+  }
+  return code;
+}
 
 export async function POST(req: Request) {
   try {
-    const { language, code, testCode } = await req.json();
+    const body = await req.json().catch(() => null);
+    const language = typeof body?.language === "string" ? body.language.trim().toLowerCase() : "";
+    const code = typeof body?.code === "string" ? body.code : "";
+    const testCode = typeof body?.testCode === "string" ? body.testCode : "";
 
     if (!language || !code) {
       return NextResponse.json({ error: "Missing language or code" }, { status: 400 });
     }
 
-    const pistonLang = PISTON_LANG_MAP[language] || language;
-    const version = LANGUAGE_VERSIONS[language] || "*";
+    const compiler = WANDBOX_COMPILER_MAP[language];
+    if (!compiler) {
+      return NextResponse.json(
+        { error: `Language "${language}" is not supported by the remote execution sandbox.` },
+        { status: 400 }
+      );
+    }
 
-    // Combine code and test cases
-    const fullCode = testCode ? `${code}\n\n${testCode}` : code;
+    const fullCode = prepareCodeForWandbox(
+      language,
+      testCode ? `${code}\n\n${testCode}` : code
+    );
 
-    const response = await fetch("https://emkc.org/api/v2/piston/execute", {
+    const response = await fetch("https://wandbox.org/api/compile.json", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        language: pistonLang,
-        version: version,
-        files: [
-          {
-            content: fullCode,
-          },
-        ],
-      }),
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ compiler, code: fullCode }),
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      return NextResponse.json({ error: `Execution failed: ${errorText}` }, { status: response.status });
+      const errorText = await response.text().catch(() => "");
+      return NextResponse.json(
+        { error: `Execution service error (${response.status}): ${errorText || "Unavailable"}` },
+        { status: 502 }
+      );
     }
 
     const data = await response.json();
-    
+    const exitCode = Number(data.status ?? (data.compiler_error ? 1 : 0));
+
     return NextResponse.json({
-      run: data.run,
-      compile: data.compile,
+      provider: "wandbox",
+      compile: data.compiler_error || data.compiler_output
+        ? {
+            stdout: data.compiler_output || "",
+            stderr: data.compiler_error || "",
+            code: data.compiler_error ? 1 : 0,
+          }
+        : undefined,
+      run: {
+        stdout: data.program_output || "",
+        stderr: data.program_error || "",
+        code: Number.isFinite(exitCode) ? exitCode : 0,
+      },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Execution API Error:", error);
-    return NextResponse.json({ error: "Internal Server Error", details: error.message }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Internal Server Error";
+    return NextResponse.json({ error: "Execution failed", details: message }, { status: 500 });
   }
 }

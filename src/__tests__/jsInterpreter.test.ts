@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { runJsInterpreter } from "@/database/workers/jsInterpreter.worker";
+import { runJsInterpreter } from "@/database/workers/jsInterpreterCore";
 import { transpileIfTypeScript } from "@/frontend/engines/jsEngine";
 
 describe("jsInterpreter + TypeScript transpiler", () => {

@@ -7,6 +7,24 @@ export interface CodeExample {
 
 export const EXAMPLES: CodeExample[] = [
   {
+    id: "javascript",
+    name: "JavaScript",
+    language: "javascript",
+    code: `const nums = [5, 2, 8, 1];\nlet total = 0;\nfor (let i = 0; i < nums.length; i++) {\n  total += nums[i];\n}\nconsole.log("Total:", total);\n`
+  },
+  {
+    id: "python",
+    name: "Python",
+    language: "python",
+    code: `nums = [5, 2, 8, 1]\ntotal = 0\nfor n in nums:\n    total += n\nprint("Total:", total)\n`
+  },
+  {
+    id: "typescript",
+    name: "TypeScript",
+    language: "typescript" as any,
+    code: `const add = (a: number, b: number): number => a + b;\nconst result: number = add(10, 25);\nconsole.log("TS:", result);\n`
+  },
+  {
     id: "java",
     name: "Java",
     language: "java",
@@ -16,31 +34,13 @@ export const EXAMPLES: CodeExample[] = [
     id: "cpp",
     name: "C++",
     language: "cpp",
-    code: `#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}`
-  },
-  {
-    id: "python",
-    name: "Python",
-    language: "python",
-    code: `nums = [5, 2, 8, 1]\ntotal = 0\nfor n in nums:\n    total += n\nprint("Total:", total)\n`
-  },
-  {
-    id: "javascript",
-    name: "JavaScript",
-    language: "javascript",
-    code: `const nums = [5, 2, 8, 1];\nlet total = 0;\nfor (let i = 0; i < nums.length; i++) {\n  total += nums[i];\n}\nconsole.log("Total:", total);\n`
+    code: `#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello from C++!" << endl;\n    return 0;\n}`
   },
   {
     id: "c",
     name: "C",
     language: "c",
-    code: `#include <stdio.h>\n\nint main() {\n\treturn 0;\n}`
-  },
-  {
-    id: "typescript",
-    name: "TypeScript",
-    language: "typescript" as any,
-    code: `// Write your TypeScript code here\n`
+    code: `#include <stdio.h>\n\nint main() {\n    printf("Hello from C!\\n");\n    return 0;\n}`
   },
   {
     id: "sql",
